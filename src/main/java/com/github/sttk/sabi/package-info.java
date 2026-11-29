@@ -6,6 +6,6 @@
 /**
  * Provides core interfaces and classes for the sabi framework.
  *
- * @version 0.9
+ * @version 0.10
  */
 package com.github.sttk.sabi;
