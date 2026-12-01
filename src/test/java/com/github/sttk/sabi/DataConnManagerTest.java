@@ -1678,7 +1678,7 @@ public class DataConnManagerTest {
   }
 
   @Nested
-  class Panic {
+  class ErrorAndRuntimeException {
     @Test
     void testCommitAndRollbackButFailPreCommit_Error() {
       var logger = new ArrayList<String>();
