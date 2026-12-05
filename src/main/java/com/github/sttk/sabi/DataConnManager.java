@@ -141,9 +141,9 @@ class DataConnManager {
         ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.RuntimeExceptionOccurred(), e));
         firstThrowable = e;
         break;
-      } catch (Error e) {
-        ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.RuntimeExceptionOccurred(), e));
-        firstThrowable = e;
+      } catch (Throwable t) {
+        ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.ErrorOccurred(), t));
+        firstThrowable = t;
         break;
       }
       if (!committed) {
