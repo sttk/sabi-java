@@ -1680,7 +1680,7 @@ public class DataConnManagerTest {
   @Nested
   class ErrorAndRuntimeException {
     @Test
-    void testCommitAndRollbackButFailPreCommit_Error() {
+    void testCommitAndRollbackButPreCommit_Error() {
       var logger = new ArrayList<String>();
 
       List<TxnFailureReport.Builder> builders = null;
@@ -1733,7 +1733,7 @@ public class DataConnManagerTest {
     }
 
     @Test
-    void testCommitAndRollbackButFailPreCommit_RuntimeException() {
+    void testCommitAndRollbackButPreCommit_RuntimeException() {
       var logger = new ArrayList<String>();
 
       List<TxnFailureReport.Builder> builders = null;
@@ -1788,7 +1788,132 @@ public class DataConnManagerTest {
     }
 
     @Test
-    void testCommitAndRollbackButFailCommit_Error() {
+    void testCommitAndRollbackButIsCommitted_Error() {
+      var logger = new ArrayList<String>();
+
+      List<TxnFailureReport.Builder> builders = null;
+      var manager = new DataConnManager();
+      try {
+        var conn1 = new SyncDataConn(1, logger, Fail.IsCommittedError);
+        try {
+          manager.getOrAdd("foo", SyncDataConn.class, () -> conn1);
+        } catch (Err err) {
+          fail(err);
+        }
+
+        var conn2 = new SyncDataConn(2, logger, Fail.IsCommittedError);
+        try {
+          manager.getOrAdd("bar", SyncDataConn.class, () -> conn2);
+        } catch (Err err) {
+          fail(err);
+        }
+
+        builders = manager.newTxnFailureReportBuilders(null);
+        manager.commit(builders);
+        fail();
+      } catch (Err err) {
+        fail(err);
+      } catch (Error e) {
+        assertThat(e.getMessage()).isEqualTo("isCommitted Error");
+        try {
+          manager.rollback(builders);
+          fail();
+        } catch (Error ee) {
+          assertThat(ee.getMessage()).isEqualTo("isCommitted Error");
+        }
+      } finally {
+        manager.close();
+      }
+
+      assertThat(logger).hasSize(15);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataConn#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#preCommit 1");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#preCommit 2");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#isCommitted 1 Error");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#isCommitted 1 Error");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#rollback 1");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#isCommitted 2 Error");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#rollback 2");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#onTxnFailure 1");
+      assertThat(blackOutLineNo(iter.next()))
+          .isEqualTo(
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:CommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.AsyncGroupError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: isCommitted Error }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.AsyncGroupError$ErrorOccurred ErrorOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: isCommitted Error }}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByUncommitted Err:null} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.AsyncGroupError$ErrorOccurred ErrorOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: isCommitted Error }}}]");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#onTxnFailure 2");
+      assertThat(blackOutLineNo(iter.next()))
+          .isEqualTo(
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:CommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.AsyncGroupError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: isCommitted Error }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.AsyncGroupError$ErrorOccurred ErrorOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: isCommitted Error }}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByUncommitted Err:null} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.AsyncGroupError$ErrorOccurred ErrorOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: isCommitted Error }}}]");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#close 2");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#close 1");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
+    void testCommitAndRollbackButIsCommitted_RuntimeException() {
+      var logger = new ArrayList<String>();
+
+      List<TxnFailureReport.Builder> builders = null;
+
+      var manager = new DataConnManager();
+      try {
+        var conn1 = new SyncDataConn(1, logger, Fail.IsCommittedRuntimeException);
+        try {
+          manager.getOrAdd("foo", SyncDataConn.class, () -> conn1);
+        } catch (Err err) {
+          fail(err);
+        }
+
+        var conn2 = new SyncDataConn(2, logger, Fail.IsCommittedRuntimeException);
+        try {
+          manager.getOrAdd("bar", SyncDataConn.class, () -> conn2);
+        } catch (Err err) {
+          fail(err);
+        }
+
+        builders = manager.newTxnFailureReportBuilders(null);
+        manager.commit(builders);
+        fail();
+      } catch (Err err) {
+        fail(err);
+      } catch (RuntimeException e) {
+        assertThat(e.getMessage()).isEqualTo("isCommitted RuntimeException");
+        try {
+          manager.rollback(builders);
+          fail();
+        } catch (RuntimeException ee) {
+          assertThat(ee.getMessage()).isEqualTo("isCommitted RuntimeException");
+        }
+      } finally {
+        manager.close();
+      }
+
+      assertThat(logger).hasSize(15);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataConn#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#preCommit 1");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#preCommit 2");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#isCommitted 1 RuntimeException");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#isCommitted 1 RuntimeException");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#rollback 1");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#isCommitted 2 RuntimeException");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#rollback 2");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#onTxnFailure 1");
+      assertThat(blackOutLineNo(iter.next()))
+          .isEqualTo(
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:CommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.AsyncGroupError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.RuntimeException: isCommitted RuntimeException }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.AsyncGroupError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.RuntimeException: isCommitted RuntimeException }}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByUncommitted Err:null} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.AsyncGroupError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.RuntimeException: isCommitted RuntimeException }}}]");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#onTxnFailure 2");
+      assertThat(blackOutLineNo(iter.next()))
+          .isEqualTo(
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:CommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.AsyncGroupError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.RuntimeException: isCommitted RuntimeException }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.AsyncGroupError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.RuntimeException: isCommitted RuntimeException }}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByUncommitted Err:null} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.AsyncGroupError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.RuntimeException: isCommitted RuntimeException }}}]");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#close 2");
+      assertThat(iter.next()).isEqualTo("SyncDataConn#close 1");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
+    void testCommitAndRollbackButCommit_Error() {
       var logger = new ArrayList<String>();
 
       List<TxnFailureReport.Builder> builders = null;
@@ -1845,7 +1970,7 @@ public class DataConnManagerTest {
     }
 
     @Test
-    void testCommitAndRollbackButFailCommit_RuntimeException() {
+    void testCommitAndRollbackButCommit_RuntimeException() {
       var logger = new ArrayList<String>();
 
       List<TxnFailureReport.Builder> builders = null;
@@ -1901,7 +2026,7 @@ public class DataConnManagerTest {
     }
 
     @Test
-    void testCommitAndRollbackButFailPostCommit_Error() {
+    void testCommitAndRollbackButPostCommit_Error() {
       var logger = new ArrayList<String>();
 
       List<TxnFailureReport.Builder> builders = null;
@@ -1958,7 +2083,7 @@ public class DataConnManagerTest {
     }
 
     @Test
-    void testCommitAndRollbackButFailPostCommit_RuntimeException() {
+    void testCommitAndRollbackButPostCommit_RuntimeException() {
       var logger = new ArrayList<String>();
 
       List<TxnFailureReport.Builder> builders = null;
@@ -2015,7 +2140,7 @@ public class DataConnManagerTest {
     }
 
     @Test
-    void testCommitAndRollbackButFailRollback_Error() {
+    void testCommitAndRollbackButRollback_Error() {
       var logger = new ArrayList<String>();
 
       var manager = new DataConnManager();
@@ -2064,7 +2189,7 @@ public class DataConnManagerTest {
     }
 
     @Test
-    void testCommitAndRollbackButFailRollback_RuntimeException() {
+    void testCommitAndRollbackButRollback_RuntimeException() {
       var logger = new ArrayList<String>();
 
       var manager = new DataConnManager();
@@ -2113,7 +2238,7 @@ public class DataConnManagerTest {
     }
 
     @Test
-    void testCommitAndRollbackButFailOnTxnFailure_Error() {
+    void testCommitAndRollbackButOnTxnFailure_Error() {
       var logger = new ArrayList<String>();
 
       var manager = new DataConnManager();
@@ -2156,7 +2281,7 @@ public class DataConnManagerTest {
     }
 
     @Test
-    void testCommitAndRollbackButFailOnTxnFailure_RuntimeException() {
+    void testCommitAndRollbackButOnTxnFailure_RuntimeException() {
       var logger = new ArrayList<String>();
 
       var manager = new DataConnManager();
@@ -2202,7 +2327,7 @@ public class DataConnManagerTest {
     }
 
     @Test
-    void testCommitAndRollbackButFailClose_Error() {
+    void testCommitAndRollbackButClose_Error() {
       var logger = new ArrayList<String>();
 
       var manager = new DataConnManager();
@@ -2239,7 +2364,7 @@ public class DataConnManagerTest {
     }
 
     @Test
-    void testCommitAndRollbackButFailClose_RuntimeException() {
+    void testCommitAndRollbackButClose_RuntimeException() {
       var logger = new ArrayList<String>();
 
       var manager = new DataConnManager();
@@ -2277,7 +2402,7 @@ public class DataConnManagerTest {
     }
 
     @Test
-    void testCommitAndRollbackButFailCloseInAbend_Error() {
+    void testCommitAndRollbackButCloseInAbend_Error() {
       var logger = new ArrayList<String>();
 
       var manager = new DataConnManager();
@@ -2311,7 +2436,7 @@ public class DataConnManagerTest {
     }
 
     @Test
-    void testCommitAndRollbackButFailCloseInAbend_RuntimeException() {
+    void testCommitAndRollbackButCloseInAbend_RuntimeException() {
       var logger = new ArrayList<String>();
 
       var manager = new DataConnManager(List.of("bar", "baz", "foo"));
