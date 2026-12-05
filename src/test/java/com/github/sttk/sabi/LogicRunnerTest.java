@@ -2021,7 +2021,7 @@ public class LogicRunnerTest {
           .hasMessage("rollback RuntimeException");
 
       assertThat(runner.hub.dataRun.isAbnormal()).isTrue();
-      assertThat(logger)
+      assertThat(logger.stream().map(TestUtils::blackOutLineNo).toList())
           .containsExactly(
               "SyncDataSrc#new 1",
               "SyncDataSrc#setup 1",
@@ -2029,7 +2029,7 @@ public class LogicRunnerTest {
               "SyncDataConn#new 1",
               "SyncDataConn#rollback 1 RuntimeException",
               "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicTxnError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = LogicRunner.java, line = 137, cause = java.lang.RuntimeException: logic RuntimeException }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.AsyncGroupError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = 255, cause = java.lang.RuntimeException: rollback RuntimeException }}}]",
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicTxnError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = LogicRunner.java, line = ***, cause = java.lang.RuntimeException: logic RuntimeException }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.AsyncGroupError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.RuntimeException: rollback RuntimeException }}}]",
               "SyncDataConn#close 1",
               "SyncDataSrc#close 1");
     }
@@ -2057,7 +2057,7 @@ public class LogicRunnerTest {
           .hasMessage("rollback Error");
 
       assertThat(runner.hub.dataRun.isAbnormal()).isTrue();
-      assertThat(logger)
+      assertThat(logger.stream().map(TestUtils::blackOutLineNo).toList())
           .containsExactly(
               "SyncDataSrc#new 1",
               "SyncDataSrc#setup 1",
@@ -2065,7 +2065,7 @@ public class LogicRunnerTest {
               "SyncDataConn#new 1",
               "SyncDataConn#rollback 1 Error",
               "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicTxnError$ErrorOccurred ErrorOccurred[], file = LogicRunner.java, line = 150, cause = java.lang.Error: logic Error }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.AsyncGroupError$ErrorOccurred ErrorOccurred[], file = DataConnManager.java, line = 262, cause = java.lang.Error: rollback Error }}}]",
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicTxnError$ErrorOccurred ErrorOccurred[], file = LogicRunner.java, line = ***, cause = java.lang.Error: logic Error }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.AsyncGroupError$ErrorOccurred ErrorOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: rollback Error }}}]",
               "SyncDataConn#close 1",
               "SyncDataSrc#close 1");
     }

@@ -134,7 +134,19 @@ class DataConnManager {
       ag.name = cont.name;
       ag.index = iRep;
       iRep++;
-      if (!cont.conn.isCommitted()) {
+      boolean committed = false;
+      try {
+        committed = cont.conn.isCommitted();
+      } catch (RuntimeException e) {
+        ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.RuntimeExceptionOccurred(), e));
+        firstThrowable = e;
+        break;
+      } catch (Throwable t) {
+        ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.ErrorOccurred(), t));
+        firstThrowable = t;
+        break;
+      }
+      if (!committed) {
         try {
           cont.conn.commit(ag);
         } catch (Err err) {
@@ -235,7 +247,25 @@ class DataConnManager {
       ag.name = cont.name;
       ag.index = iRep;
       iRep++;
-      if (cont.conn.isCommitted()) {
+      boolean committed = false;
+      try {
+        committed = cont.conn.isCommitted();
+      } catch (RuntimeException e) {
+        ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.RuntimeExceptionOccurred(), e));
+        if (firstThrowable == null) {
+          firstThrowable = e;
+        } else {
+          firstThrowable.addSuppressed(e);
+        }
+      } catch (Throwable t) {
+        ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.ErrorOccurred(), t));
+        if (firstThrowable == null) {
+          firstThrowable = t;
+        } else {
+          firstThrowable.addSuppressed(t);
+        }
+      }
+      if (committed) {
         if (builders.get(ag.index).cause.state == TxnFailureCauseState.NoneByUncommitted) {
           builders.get(ag.index).cause =
               new TxnFailureCause(TxnFailureCauseState.NoneByCommitted, null);

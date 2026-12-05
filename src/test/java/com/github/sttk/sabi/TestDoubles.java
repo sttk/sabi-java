@@ -22,6 +22,7 @@ class TestDoubles {
     Rollback,
 
     PreCommitError,
+    IsCommittedError,
     CommitError,
     PostCommitError,
     RollbackError,
@@ -29,6 +30,7 @@ class TestDoubles {
     CloseError,
 
     PreCommitRuntimeException,
+    IsCommittedRuntimeException,
     CommitRuntimeException,
     PostCommitRuntimeException,
     RollbackRuntimeException,
@@ -103,6 +105,13 @@ class TestDoubles {
 
     @Override
     public boolean isCommitted() {
+      if (this.fail == Fail.IsCommittedError) {
+        this.logger.add(String.format("SyncDataConn#isCommitted %d Error", this.id));
+        throw new Error("isCommitted Error");
+      } else if (this.fail == Fail.IsCommittedRuntimeException) {
+        this.logger.add(String.format("SyncDataConn#isCommitted %d RuntimeException", this.id));
+        throw new RuntimeException("isCommitted RuntimeException");
+      }
       return this.committed;
     }
 
