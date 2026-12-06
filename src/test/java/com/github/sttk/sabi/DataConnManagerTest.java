@@ -296,6 +296,40 @@ public class DataConnManagerTest {
         }
       }
     }
+
+    @Test
+    void testNewAndGetOrAddButSupplyFunctionReturnError() {
+      var manager = new DataConnManager();
+
+      try {
+        manager.getOrAdd(
+            "foo",
+            SyncDataConn.class,
+            () -> {
+              throw new Err("error");
+            });
+        fail();
+      } catch (Err err) {
+        assertThat(err.getReason()).isEqualTo("error");
+      }
+    }
+
+    @Test
+    void testNewWithCommitOrderAndGetOrAddButSupplyFunctionReturnrror() {
+      var manager = new DataConnManager(List.of("bar", "foo"));
+
+      try {
+        manager.getOrAdd(
+            "foo",
+            SyncDataConn.class,
+            () -> {
+              throw new Err("error");
+            });
+        fail();
+      } catch (Err err) {
+        assertThat(err.getReason()).isEqualTo("error");
+      }
+    }
   }
 
   @Nested
@@ -336,10 +370,16 @@ public class DataConnManagerTest {
       assertThat(reports.get(0).dataConnType).isEqualTo(SyncDataConn.class.getName());
       assertThat(reports.get(0).cause.state).isEqualTo(TxnFailureCauseState.NoneByUncommitted);
       assertThat(reports.get(0).cause.err).isNull();
+      assertThat(reports.get(0).rollback.state)
+          .isEqualTo(TxnFailureRollbackState.NoneByNotRolledBack);
+      assertThat(reports.get(0).rollback.err).isNull();
       assertThat(reports.get(1).dataConnName).isEqualTo("bar");
       assertThat(reports.get(1).dataConnType).isEqualTo(SyncDataConn.class.getName());
       assertThat(reports.get(1).cause.state).isEqualTo(TxnFailureCauseState.NoneByUncommitted);
       assertThat(reports.get(1).cause.err).isNull();
+      assertThat(reports.get(1).rollback.state)
+          .isEqualTo(TxnFailureRollbackState.NoneByNotRolledBack);
+      assertThat(reports.get(1).rollback.err).isNull();
     }
 
     @Test
@@ -377,10 +417,16 @@ public class DataConnManagerTest {
       assertThat(reports.get(0).dataConnType).isEqualTo(SyncDataConn.class.getName());
       assertThat(reports.get(0).cause.state).isEqualTo(TxnFailureCauseState.LogicFailure);
       assertThat(reports.get(0).cause.err).isEqualTo(err);
+      assertThat(reports.get(0).rollback.state)
+          .isEqualTo(TxnFailureRollbackState.NoneByNotRolledBack);
+      assertThat(reports.get(0).rollback.err).isNull();
       assertThat(reports.get(1).dataConnName).isEqualTo("bar");
       assertThat(reports.get(1).dataConnType).isEqualTo(SyncDataConn.class.getName());
       assertThat(reports.get(1).cause.state).isEqualTo(TxnFailureCauseState.LogicFailure);
       assertThat(reports.get(1).cause.err).isEqualTo(err);
+      assertThat(reports.get(1).rollback.state)
+          .isEqualTo(TxnFailureRollbackState.NoneByNotRolledBack);
+      assertThat(reports.get(1).rollback.err).isNull();
     }
 
     @Test
@@ -417,10 +463,16 @@ public class DataConnManagerTest {
       assertThat(reports.get(0).dataConnType).isEqualTo(SyncDataConn.class.getName());
       assertThat(reports.get(0).cause.state).isEqualTo(TxnFailureCauseState.NoneByUncommitted);
       assertThat(reports.get(0).cause.err).isNull();
+      assertThat(reports.get(0).rollback.state)
+          .isEqualTo(TxnFailureRollbackState.NoneByNotRolledBack);
+      assertThat(reports.get(0).rollback.err).isNull();
       assertThat(reports.get(1).dataConnName).isEqualTo("baz");
       assertThat(reports.get(1).dataConnType).isEqualTo(SyncDataConn.class.getName());
       assertThat(reports.get(1).cause.state).isEqualTo(TxnFailureCauseState.NoneByUncommitted);
       assertThat(reports.get(1).cause.err).isNull();
+      assertThat(reports.get(1).rollback.state)
+          .isEqualTo(TxnFailureRollbackState.NoneByNotRolledBack);
+      assertThat(reports.get(1).rollback.err).isNull();
     }
   }
 
@@ -1422,71 +1474,125 @@ public class DataConnManagerTest {
     }
 
     @Test
-    void testCommitWithOrderAndRollbackOk() {
+    void preserveCommitOrderAfterClose() {
       var logger = new ArrayList<String>();
 
-      var manager = new DataConnManager(List.of("bar", "baz", "foo"));
+      var manager = new DataConnManager(List.of("baz", "bar"));
+
+      assertThat(manager.list).hasSize(2);
+      assertThat(manager.list.get(0).name).isEqualTo("baz");
+      assertThat(manager.list.get(1).name).isEqualTo("bar");
+      assertThat(manager.list.get(0).conn).isNull();
+      assertThat(manager.list.get(1).conn).isNull();
+      assertThat(manager.indexMap).hasSize(2);
+      assertThat(manager.indexMap.get("bar")).isEqualTo(1);
+      assertThat(manager.indexMap.get("baz")).isEqualTo(0);
+      assertThat(manager.orderedNames).containsExactly("baz", "bar");
+      assertThat(manager.committed).isFalse();
+
+      final var conn1 = new SyncDataConn(1, logger, Fail.None);
       try {
-        var conn1 = new SyncDataConn(1, logger, Fail.None);
-        try {
-          manager.getOrAdd("foo", SyncDataConn.class, () -> conn1);
-        } catch (Err err) {
-          fail(err);
-        }
-
-        var conn2 = new AsyncDataConn(2, logger, Fail.None);
-        try {
-          manager.getOrAdd("bar", AsyncDataConn.class, () -> conn2);
-        } catch (Err err) {
-          fail(err);
-        }
-
-        var conn3 = new SyncDataConn(3, logger, Fail.None);
-        try {
-          manager.getOrAdd("qux", SyncDataConn.class, () -> conn3);
-        } catch (Err err) {
-          fail(err);
-        }
-
-        var builders = manager.newTxnFailureReportBuilders(null);
-
-        manager.commit(builders);
-        manager.rollback(builders);
-      } catch (Exception e) {
-        fail(e);
-      } finally {
-        manager.close();
+        var c = manager.getOrAdd("foo", SyncDataConn.class, () -> conn1);
+        assertThat(c).isEqualTo(conn1);
+      } catch (Err err) {
+        fail(err);
       }
 
-      assertThat(logger).hasSize(21);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataConn#new 1");
-      assertThat(iter.next()).isEqualTo("AsyncDataConn#new 2");
-      assertThat(iter.next()).isEqualTo("SyncDataConn#new 3");
-      assertThat(iter.next()).isEqualTo("SyncDataConn#preCommit 1");
-      assertThat(iter.next()).isEqualTo("SyncDataConn#preCommit 3");
-      assertThat(iter.next()).isEqualTo("AsyncDataConn#preCommit 2");
-      assertThat(iter.next()).isEqualTo("SyncDataConn#commit 1");
-      assertThat(iter.next()).isEqualTo("SyncDataConn#commit 3");
-      assertThat(iter.next()).isEqualTo("AsyncDataConn#commit 2");
-      assertThat(iter.next()).isEqualTo("SyncDataConn#postCommit 1");
-      assertThat(iter.next()).isEqualTo("SyncDataConn#postCommit 3");
-      assertThat(iter.next()).isEqualTo("AsyncDataConn#postCommit 2");
-      assertThat(iter.next()).isEqualTo("SyncDataConn#onTxnFailure 1");
-      assertThat(blackOutLineNo(iter.next()))
-          .isEqualTo(
-              "TxnFailureReports=[{dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$AsyncDataConn cause:{State:NoneByCommitted Err:null} rollback:{State:NoneByNotRolledBack Err:null}}, {dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByCommitted Err:null} rollback:{State:NoneByNotRolledBack Err:null}}, {dataConnName:qux dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByCommitted Err:null} rollback:{State:NoneByNotRolledBack Err:null}}]");
-      assertThat(iter.next()).isEqualTo("SyncDataConn#onTxnFailure 3");
-      assertThat(blackOutLineNo(iter.next()))
-          .isEqualTo(
-              "TxnFailureReports=[{dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$AsyncDataConn cause:{State:NoneByCommitted Err:null} rollback:{State:NoneByNotRolledBack Err:null}}, {dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByCommitted Err:null} rollback:{State:NoneByNotRolledBack Err:null}}, {dataConnName:qux dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByCommitted Err:null} rollback:{State:NoneByNotRolledBack Err:null}}]");
-      assertThat(iter.next()).isEqualTo("AsyncDataConn#onTxnFailure 2");
-      assertThat(blackOutLineNo(iter.next()))
-          .isEqualTo(
-              "TxnFailureReports=[{dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$AsyncDataConn cause:{State:NoneByCommitted Err:null} rollback:{State:NoneByNotRolledBack Err:null}}, {dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByCommitted Err:null} rollback:{State:NoneByNotRolledBack Err:null}}, {dataConnName:qux dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByCommitted Err:null} rollback:{State:NoneByNotRolledBack Err:null}}]");
-      assertThat(iter.next()).isEqualTo("SyncDataConn#close 3");
-      assertThat(iter.next()).isEqualTo("SyncDataConn#close 1");
-      assertThat(iter.next()).isEqualTo("AsyncDataConn#close 2");
+      assertThat(manager.list).hasSize(3);
+      assertThat(manager.list.get(0).name).isEqualTo("baz");
+      assertThat(manager.list.get(1).name).isEqualTo("bar");
+      assertThat(manager.list.get(2).name).isEqualTo("foo");
+      assertThat(manager.list.get(0).conn).isNull();
+      assertThat(manager.list.get(1).conn).isNull();
+      assertThat(manager.list.get(2).conn).isEqualTo(conn1);
+      assertThat(manager.indexMap).hasSize(3);
+      assertThat(manager.indexMap.get("foo")).isEqualTo(2);
+      assertThat(manager.indexMap.get("bar")).isEqualTo(1);
+      assertThat(manager.indexMap.get("baz")).isEqualTo(0);
+      assertThat(manager.orderedNames).containsExactly("baz", "bar");
+      assertThat(manager.committed).isFalse();
+
+      final var conn2 = new SyncDataConn(2, logger, Fail.None);
+      try {
+        var c = manager.getOrAdd("bar", SyncDataConn.class, () -> conn2);
+        assertThat(c).isEqualTo(conn2);
+      } catch (Err err) {
+        fail(err);
+      }
+
+      assertThat(manager.list).hasSize(3);
+      assertThat(manager.list.get(0).name).isEqualTo("baz");
+      assertThat(manager.list.get(1).name).isEqualTo("bar");
+      assertThat(manager.list.get(2).name).isEqualTo("foo");
+      assertThat(manager.list.get(0).conn).isNull();
+      assertThat(manager.list.get(1).conn).isEqualTo(conn2);
+      assertThat(manager.list.get(2).conn).isEqualTo(conn1);
+      assertThat(manager.indexMap).hasSize(3);
+      assertThat(manager.indexMap.get("foo")).isEqualTo(2);
+      assertThat(manager.indexMap.get("bar")).isEqualTo(1);
+      assertThat(manager.indexMap.get("baz")).isEqualTo(0);
+      assertThat(manager.orderedNames).containsExactly("baz", "bar");
+      assertThat(manager.committed).isFalse();
+
+      final var conn3 = new SyncDataConn(3, logger, Fail.None);
+      try {
+        var c = manager.getOrAdd("baz", SyncDataConn.class, () -> conn3);
+        assertThat(c).isEqualTo(conn3);
+      } catch (Err err) {
+        fail(err);
+      }
+
+      assertThat(manager.list).hasSize(3);
+      assertThat(manager.list.get(0).name).isEqualTo("baz");
+      assertThat(manager.list.get(1).name).isEqualTo("bar");
+      assertThat(manager.list.get(2).name).isEqualTo("foo");
+      assertThat(manager.list.get(0).conn).isEqualTo(conn3);
+      assertThat(manager.list.get(1).conn).isEqualTo(conn2);
+      assertThat(manager.list.get(2).conn).isEqualTo(conn1);
+      assertThat(manager.indexMap).hasSize(3);
+      assertThat(manager.indexMap.get("foo")).isEqualTo(2);
+      assertThat(manager.indexMap.get("bar")).isEqualTo(1);
+      assertThat(manager.indexMap.get("baz")).isEqualTo(0);
+      assertThat(manager.orderedNames).containsExactly("baz", "bar");
+      assertThat(manager.committed).isFalse();
+
+      final var conn4 = new SyncDataConn(4, logger, Fail.None);
+      try {
+        var c = manager.getOrAdd("qux", SyncDataConn.class, () -> conn4);
+        assertThat(c).isEqualTo(conn4);
+      } catch (Err err) {
+        fail(err);
+      }
+
+      assertThat(manager.list).hasSize(4);
+      assertThat(manager.list.get(0).name).isEqualTo("baz");
+      assertThat(manager.list.get(1).name).isEqualTo("bar");
+      assertThat(manager.list.get(2).name).isEqualTo("foo");
+      assertThat(manager.list.get(3).name).isEqualTo("qux");
+      assertThat(manager.list.get(0).conn).isEqualTo(conn3);
+      assertThat(manager.list.get(1).conn).isEqualTo(conn2);
+      assertThat(manager.list.get(2).conn).isEqualTo(conn1);
+      assertThat(manager.list.get(3).conn).isEqualTo(conn4);
+      assertThat(manager.indexMap).hasSize(4);
+      assertThat(manager.indexMap.get("foo")).isEqualTo(2);
+      assertThat(manager.indexMap.get("bar")).isEqualTo(1);
+      assertThat(manager.indexMap.get("baz")).isEqualTo(0);
+      assertThat(manager.indexMap.get("qux")).isEqualTo(3);
+      assertThat(manager.orderedNames).containsExactly("baz", "bar");
+      assertThat(manager.committed).isFalse();
+
+      manager.close();
+
+      assertThat(manager.list).hasSize(2);
+      assertThat(manager.list.get(0).name).isEqualTo("baz");
+      assertThat(manager.list.get(1).name).isEqualTo("bar");
+      assertThat(manager.list.get(0).conn).isNull();
+      assertThat(manager.list.get(1).conn).isNull();
+      assertThat(manager.indexMap).hasSize(2);
+      assertThat(manager.indexMap.get("bar")).isEqualTo(1);
+      assertThat(manager.indexMap.get("baz")).isEqualTo(0);
+      assertThat(manager.orderedNames).containsExactly("baz", "bar");
+      assertThat(manager.committed).isFalse();
     }
   }
 
