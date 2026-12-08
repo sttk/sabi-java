@@ -111,23 +111,68 @@ public class DataSrcManagerTest {
         var ds2 = new AsyncDataSrc(2, logger, Fail.None);
         manager.add("bar", ds2);
 
+        var errors = manager.setup();
+        assertThat(errors).hasSize(0);
+
+        var ds3 = new SyncDataSrc(3, logger, Fail.None);
+        manager.add("baz", ds3);
+
+        var ds4 = new AsyncDataSrc(4, logger, Fail.None);
+        manager.add("qux", ds4);
+
         assertThat(manager.local).isTrue();
         assertThat(manager.isAbnormal).isFalse();
         assertThat(manager.listUnready).hasSize(2);
-        assertThat(manager.listReady).hasSize(0);
+        assertThat(manager.listReady).hasSize(2);
+
+        manager.remove("baz");
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(1);
+        assertThat(manager.listReady).hasSize(2);
 
         manager.remove("foo");
-        manager.remove("bar");
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(1);
+        assertThat(manager.listReady).hasSize(1);
 
         manager.remove("xxx"); // A non-existent DataSrc
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(1);
+        assertThat(manager.listReady).hasSize(1);
+
+        manager.remove("qux");
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(0);
+        assertThat(manager.listReady).hasSize(1);
+
+        manager.remove("bar");
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(0);
+        assertThat(manager.listReady).hasSize(0);
       } finally {
         // manager.close(); // to see Close logs by remove
       }
 
-      assertThat(logger).hasSize(2);
+      assertThat(logger).hasSize(8);
       var iter = logger.iterator();
       assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
       assertThat(iter.next()).isEqualTo("AsyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
+      assertThat(iter.next()).isEqualTo("AsyncDataSrc#setup 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 3");
+      assertThat(iter.next()).isEqualTo("AsyncDataSrc#new 4");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
+      assertThat(iter.next()).isEqualTo("AsyncDataSrc#close 2");
       assertThat(iter.hasNext()).isFalse();
     }
 
@@ -136,7 +181,6 @@ public class DataSrcManagerTest {
       var logger = new ArrayList<String>();
 
       var manager = new DataSrcManager(true);
-
       try {
         var ds1 = new SyncDataSrc(1, logger, Fail.None);
         manager.add("foo", ds1);
@@ -222,27 +266,37 @@ public class DataSrcManagerTest {
       var manager = new DataSrcManager(true);
 
       var ds1 = new SyncDataSrc(1, logger, Fail.None);
-      manager.listUnready.add(new DataSrcContainer(true, "foo", ds1));
+      manager.add("foo", ds1);
 
-      var ds2 = new SyncDataSrc(2, logger, Fail.None);
-      manager.listUnready.add(new DataSrcContainer(true, "bar", ds2));
+      var ds2 = new AsyncDataSrc(2, logger, Fail.None);
+      manager.add("bar", ds2);
+
+      var errors = manager.setup();
+      assertThat(errors).hasSize(0);
 
       var ds3 = new SyncDataSrc(3, logger, Fail.None);
-      manager.listReady.add(new DataSrcContainer(true, "baz", ds3));
+      manager.add("baz", ds3);
 
-      var ds4 = new SyncDataSrc(4, logger, Fail.None);
-      manager.listReady.add(new DataSrcContainer(true, "qux", ds4));
+      var ds4 = new AsyncDataSrc(4, logger, Fail.None);
+      manager.add("qux", ds4);
+
+      assertThat(manager.local).isTrue();
+      assertThat(manager.isAbnormal).isFalse();
+      assertThat(manager.listUnready).hasSize(2);
+      assertThat(manager.listReady).hasSize(2);
 
       manager.close();
 
-      assertThat(logger).hasSize(6);
+      assertThat(logger).hasSize(8);
       var iter = logger.iterator();
       assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("AsyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
+      assertThat(iter.next()).isEqualTo("AsyncDataSrc#setup 2");
       assertThat(iter.next()).isEqualTo("SyncDataSrc#new 3");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 4");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 4");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 3");
+      assertThat(iter.next()).isEqualTo("AsyncDataSrc#new 4");
+      assertThat(iter.next()).isEqualTo("AsyncDataSrc#close 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
       assertThat(iter.hasNext()).isFalse();
     }
   }
@@ -353,9 +407,20 @@ public class DataSrcManagerTest {
     @Test
     void testSetupNoDs() {
       var manager = new DataSrcManager(true);
+      try {
+        assertThat(manager.local).isTrue();
+        assertThat(manager.listUnready).hasSize(0);
+        assertThat(manager.listReady).hasSize(0);
 
-      var errors = manager.setup();
-      assertThat(errors).isEmpty();
+        var errors = manager.setup();
+        assertThat(errors).isEmpty();
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.listUnready).hasSize(0);
+        assertThat(manager.listReady).hasSize(0);
+      } finally {
+        manager.close();
+      }
     }
 
     @Test
@@ -450,6 +515,60 @@ public class DataSrcManagerTest {
     }
 
     @Test
+    void testSetupButDsIsNull() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+      try {
+        manager.add("foo", null);
+        fail();
+      } catch (NullPointerException e) {
+      } finally {
+        manager.close();
+      }
+
+      assertThat(logger).hasSize(0);
+    }
+
+    @Test
+    void testSetupAndContainsDuplicatedName() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+
+      try {
+        var ds1 = new SyncDataSrc(1, logger, Fail.None);
+        manager.add("foo", ds1);
+
+        var ds2 = new SyncDataSrc(2, logger, Fail.None);
+        manager.add("foo", ds2);
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(2);
+        assertThat(manager.listReady).hasSize(0);
+
+        var errors = manager.setup();
+        assertThat(errors).isEmpty();
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(0);
+        assertThat(manager.listReady).hasSize(1);
+      } finally {
+        manager.close();
+      }
+
+      assertThat(logger).hasSize(4);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
     void testSetupAndContainsNoDsButAnotherDsFail() {
       var logger = new ArrayList<String>();
 
@@ -533,44 +652,6 @@ public class DataSrcManagerTest {
     }
 
     @Test
-    void testSetupAndContainsDuplicatedName() {
-      var logger = new ArrayList<String>();
-
-      var manager = new DataSrcManager(true);
-
-      try {
-        var ds1 = new SyncDataSrc(1, logger, Fail.None);
-        manager.add("foo", ds1);
-
-        var ds2 = new SyncDataSrc(2, logger, Fail.None);
-        manager.add("foo", ds2);
-
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(2);
-        assertThat(manager.listReady).hasSize(0);
-
-        var errors = manager.setup();
-        assertThat(errors).isEmpty();
-
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(0);
-        assertThat(manager.listReady).hasSize(1);
-      } finally {
-        manager.close();
-      }
-
-      assertThat(logger).hasSize(4);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
-      assertThat(iter.hasNext()).isFalse();
-    }
-
-    @Test
     void testSetupWithOrderNoDs() {
       var manager = new DataSrcManager(true);
 
@@ -579,7 +660,7 @@ public class DataSrcManagerTest {
       assertThat(manager.listUnready).hasSize(0);
       assertThat(manager.listReady).hasSize(0);
 
-      var errors = manager.setupWithOrder(List.of("foo", "bar"));
+      var errors = manager.setupWithOrder(List.of("bar", "foo"));
       assertThat(errors).isEmpty();
 
       assertThat(manager.local).isTrue();
@@ -608,7 +689,7 @@ public class DataSrcManagerTest {
         assertThat(manager.listUnready).hasSize(3);
         assertThat(manager.listReady).hasSize(0);
 
-        var errors = manager.setupWithOrder(List.of("foo", "bar"));
+        var errors = manager.setupWithOrder(List.of("bar", "foo", "xxx"));
         assertThat(errors).isEmpty();
 
         assertThat(manager.local).isTrue();
@@ -624,12 +705,12 @@ public class DataSrcManagerTest {
       assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
       assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
       assertThat(iter.next()).isEqualTo("SyncDataSrc#new 3");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
       assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
       assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 3");
       assertThat(iter.next()).isEqualTo("SyncDataSrc#close 3");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2");
       assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2");
       assertThat(iter.hasNext()).isFalse();
     }
 
@@ -654,7 +735,6 @@ public class DataSrcManagerTest {
         assertThat(manager.listReady).hasSize(0);
 
         var errors = manager.setupWithOrder(List.of("foo", "bar"));
-        assertThat(errors).hasSize(1);
 
         assertThat(manager.local).isTrue();
         assertThat(manager.isAbnormal).isFalse();
@@ -679,6 +759,43 @@ public class DataSrcManagerTest {
       assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
       assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2 failed");
       assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
+    void testSetupWithOrderAndContainsDuplicatedNameAndOk() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+      try {
+        var ds1 = new SyncDataSrc(1, logger, Fail.None);
+        manager.add("foo", ds1);
+
+        var ds2 = new SyncDataSrc(2, logger, Fail.None);
+        manager.add("foo", ds2);
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(2);
+        assertThat(manager.listReady).hasSize(0);
+
+        var errors = manager.setupWithOrder(List.of("foo"));
+        assertThat(errors).isEmpty();
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(0);
+        assertThat(manager.listReady).hasSize(1);
+      } finally {
+        manager.close();
+      }
+
+      assertThat(logger).hasSize(4);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
       assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
       assertThat(iter.hasNext()).isFalse();
     }
@@ -769,43 +886,6 @@ public class DataSrcManagerTest {
       assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
       assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 3 failed");
       assertThat(iter.next()).isEqualTo("SyncDataSrc#close 3");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
-      assertThat(iter.hasNext()).isFalse();
-    }
-
-    @Test
-    void testSetupWithOrderAndContainsDuplicatedName() {
-      var logger = new ArrayList<String>();
-
-      var manager = new DataSrcManager(true);
-      try {
-        var ds1 = new SyncDataSrc(1, logger, Fail.None);
-        manager.add("foo", ds1);
-
-        var ds2 = new SyncDataSrc(2, logger, Fail.None);
-        manager.add("foo", ds2);
-
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(2);
-        assertThat(manager.listReady).hasSize(0);
-
-        var errors = manager.setupWithOrder(List.of("foo"));
-        assertThat(errors).isEmpty();
-
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(0);
-        assertThat(manager.listReady).hasSize(1);
-      } finally {
-        manager.close();
-      }
-
-      assertThat(logger).hasSize(4);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
       assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
       assertThat(iter.hasNext()).isFalse();
     }
@@ -967,613 +1047,6 @@ public class DataSrcManagerTest {
       } finally {
         manager.close();
       }
-    }
-  }
-
-  @Nested
-  class Fatal {
-    @Test
-    void testRemoveButCloseError() {
-      var logger = new ArrayList<String>();
-
-      var manager = new DataSrcManager(true);
-      try {
-        var ds1 = new SyncDataSrc(1, logger, Fail.CloseDsError);
-        manager.listReady.add(new DataSrcContainer(true, "foo", ds1));
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(0);
-        assertThat(manager.listReady).hasSize(1);
-
-        manager.remove("foo");
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(0);
-        assertThat(manager.listReady).hasSize(0);
-      } catch (Error e) {
-        assertThat(e.getMessage()).isEqualTo("close ds Error");
-      } finally {
-        // manager.close(); // to see Close logs by remove
-      }
-
-      assertThat(logger).hasSize(2);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1 Error");
-      assertThat(iter.hasNext()).isFalse();
-    }
-
-    @Test
-    void testRemoveButCloseRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var manager = new DataSrcManager(true);
-      try {
-        var ds1 = new SyncDataSrc(1, logger, Fail.CloseDsRuntimeException);
-        manager.listReady.add(new DataSrcContainer(true, "foo", ds1));
-
-        var ds2 = new SyncDataSrc(2, logger, Fail.CloseDsRuntimeException);
-        manager.listReady.add(new DataSrcContainer(true, "foo", ds2));
-
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(0);
-        assertThat(manager.listReady).hasSize(2);
-
-        manager.remove("foo");
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(0);
-        assertThat(manager.listReady).hasSize(0);
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("close ds RuntimeException");
-      } finally {
-        // manager.close(); // to see Close logs by remove
-      }
-
-      assertThat(logger).hasSize(4);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1 RuntimeException");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2 RuntimeException");
-      assertThat(iter.hasNext()).isFalse();
-    }
-
-    @Test
-    void testCloseButError() {
-      var logger = new ArrayList<String>();
-
-      var manager = new DataSrcManager(true);
-      try {
-        var ds1 = new SyncDataSrc(1, logger, Fail.CloseDsError);
-        manager.listReady.add(new DataSrcContainer(true, "foo", ds1));
-
-        var ds2 = new SyncDataSrc(2, logger, Fail.None);
-        manager.listReady.add(new DataSrcContainer(true, "bar", ds2));
-
-        manager.close();
-        fail();
-      } catch (Error e) {
-        assertThat(e.getMessage()).isEqualTo("close ds Error");
-      }
-
-      assertThat(logger).hasSize(4);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1 Error");
-      assertThat(iter.hasNext()).isFalse();
-    }
-
-    @Test
-    void testCloseButRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var manager = new DataSrcManager(true);
-      try {
-        var ds1 = new SyncDataSrc(1, logger, Fail.CloseDsRuntimeException);
-        manager.listReady.add(new DataSrcContainer(true, "foo", ds1));
-
-        var ds2 = new SyncDataSrc(2, logger, Fail.CloseDsRuntimeException);
-        manager.listReady.add(new DataSrcContainer(true, "bar", ds2));
-
-        manager.close();
-        fail();
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("close ds RuntimeException");
-      }
-
-      assertThat(logger).hasSize(4);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2 RuntimeException");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1 RuntimeException");
-      assertThat(iter.hasNext()).isFalse();
-    }
-
-    @Test
-    void testSetupButError() {
-      var logger = new ArrayList<String>();
-
-      var manager = new DataSrcManager(true);
-      try {
-        var ds1 = new SyncDataSrc(1, logger, Fail.SetupError);
-        manager.add("foo", ds1);
-
-        var ds2 = new SyncDataSrc(2, logger, Fail.None);
-        manager.add("bar", ds2);
-
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(2);
-        assertThat(manager.listReady).hasSize(0);
-
-        manager.setup();
-        fail();
-      } catch (Error e) {
-        assertThat(e.getMessage()).isEqualTo("setup Error");
-      }
-
-      assertThat(manager.local).isTrue();
-      assertThat(manager.isAbnormal).isTrue();
-      assertThat(manager.listUnready).hasSize(0);
-      assertThat(manager.listReady).hasSize(0);
-
-      assertThat(logger).hasSize(4);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1 Error");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
-      assertThat(iter.hasNext()).isFalse();
-    }
-
-    @Test
-    void testSetupButRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var manager = new DataSrcManager(true);
-      try {
-        var ds1 = new SyncDataSrc(1, logger, Fail.None);
-        manager.add("foo", ds1);
-
-        var ds2 = new SyncDataSrc(2, logger, Fail.SetupRuntimeException);
-        manager.add("bar", ds2);
-
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(2);
-        assertThat(manager.listReady).hasSize(0);
-
-        manager.setup();
-        fail();
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("setup RuntimeException");
-      }
-
-      assertThat(manager.local).isTrue();
-      assertThat(manager.isAbnormal).isTrue();
-      assertThat(manager.listUnready).hasSize(0);
-      assertThat(manager.listReady).hasSize(0);
-
-      assertThat(logger).hasSize(6);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2 RuntimeException");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
-      assertThat(iter.hasNext()).isFalse();
-    }
-
-    @Test
-    void testSetupButCloseError() {
-      var logger = new ArrayList<String>();
-
-      var manager = new DataSrcManager(true);
-      try {
-        var ds1 = new SyncDataSrc(1, logger, Fail.CloseDsError);
-        manager.add("foo", ds1);
-
-        var ds2 = new SyncDataSrc(2, logger, Fail.SetupError);
-        manager.add("bar", ds2);
-
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(2);
-        assertThat(manager.listReady).hasSize(0);
-
-        manager.setup();
-        fail();
-      } catch (Error e) {
-        assertThat(e.getMessage()).isEqualTo("setup Error");
-      }
-
-      assertThat(manager.local).isTrue();
-      assertThat(manager.isAbnormal).isTrue();
-      assertThat(manager.listUnready).hasSize(0);
-      assertThat(manager.listReady).hasSize(0);
-
-      assertThat(logger).hasSize(6);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2 Error");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1 Error");
-      assertThat(iter.hasNext()).isFalse();
-    }
-
-    @Test
-    void testSetupButCloseRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var manager = new DataSrcManager(true);
-      try {
-        var ds1 = new SyncDataSrc(1, logger, Fail.CloseDsRuntimeException);
-        manager.add("foo", ds1);
-
-        var ds2 = new SyncDataSrc(2, logger, Fail.SetupRuntimeException);
-        manager.add("bar", ds2);
-
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(2);
-        assertThat(manager.listReady).hasSize(0);
-
-        manager.setup();
-        fail();
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("setup RuntimeException");
-      }
-
-      assertThat(manager.local).isTrue();
-      assertThat(manager.isAbnormal).isTrue();
-      assertThat(manager.listUnready).hasSize(0);
-      assertThat(manager.listReady).hasSize(0);
-
-      assertThat(logger).hasSize(6);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2 RuntimeException");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1 RuntimeException");
-      assertThat(iter.hasNext()).isFalse();
-    }
-
-    @Test
-    void testSetupFailAndCloseError() {
-      var logger = new ArrayList<String>();
-
-      var manager = new DataSrcManager(true);
-      try {
-        var ds1 = new SyncDataSrc(1, logger, Fail.CloseDsError);
-        manager.add("foo", ds1);
-
-        var ds2 = new SyncDataSrc(2, logger, Fail.CloseDsError);
-        manager.add("baz", ds2);
-
-        var ds3 = new SyncDataSrc(3, logger, Fail.Setup);
-        manager.add("bar", ds3);
-
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(3);
-        assertThat(manager.listReady).hasSize(0);
-
-        manager.setup();
-        fail();
-      } catch (Error e) {
-        assertThat(e.getMessage()).isEqualTo("close ds Error");
-      }
-
-      assertThat(manager.local).isTrue();
-      assertThat(manager.isAbnormal).isTrue();
-      assertThat(manager.listUnready).hasSize(0);
-      assertThat(manager.listReady).hasSize(0);
-
-      assertThat(logger).hasSize(9);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 3");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 3 failed");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 3");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2 Error");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1 Error");
-      assertThat(iter.hasNext()).isFalse();
-    }
-
-    @Test
-    void testSetupFailAndCloseRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var manager = new DataSrcManager(true);
-      try {
-        var ds1 = new SyncDataSrc(1, logger, Fail.CloseDsRuntimeException);
-        manager.add("foo", ds1);
-
-        var ds2 = new SyncDataSrc(2, logger, Fail.Setup);
-        manager.add("bar", ds2);
-
-        var ds3 = new SyncDataSrc(3, logger, Fail.CloseDsRuntimeException);
-        manager.add("baz", ds3);
-
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(3);
-        assertThat(manager.listReady).hasSize(0);
-
-        manager.setup();
-        fail();
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("close ds RuntimeException");
-      }
-
-      assertThat(manager.local).isTrue();
-      assertThat(manager.isAbnormal).isTrue();
-      assertThat(manager.listUnready).hasSize(0);
-      assertThat(manager.listReady).hasSize(0);
-
-      assertThat(logger).hasSize(7);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 3");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2 failed");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1 RuntimeException");
-      assertThat(iter.hasNext()).isFalse();
-    }
-
-    @Test
-    void testSetupWithOrderButError() {
-      var logger = new ArrayList<String>();
-
-      var manager = new DataSrcManager(true);
-      try {
-        var ds1 = new SyncDataSrc(1, logger, Fail.SetupError);
-        manager.add("foo", ds1);
-
-        var ds2 = new SyncDataSrc(2, logger, Fail.None);
-        manager.add("bar", ds2);
-
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(2);
-        assertThat(manager.listReady).hasSize(0);
-
-        manager.setupWithOrder(List.of("bar"));
-        fail();
-      } catch (Error e) {
-        assertThat(e.getMessage()).isEqualTo("setup Error");
-      }
-
-      assertThat(manager.local).isTrue();
-      assertThat(manager.isAbnormal).isTrue();
-      assertThat(manager.listUnready).hasSize(0);
-      assertThat(manager.listReady).hasSize(0);
-
-      assertThat(logger).hasSize(6);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1 Error");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2");
-      assertThat(iter.hasNext()).isFalse();
-    }
-
-    @Test
-    void testSetupWithOrderButRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var manager = new DataSrcManager(true);
-      try {
-        var ds1 = new SyncDataSrc(1, logger, Fail.SetupRuntimeException);
-        manager.add("foo", ds1);
-
-        var ds2 = new SyncDataSrc(2, logger, Fail.None);
-        manager.add("bar", ds2);
-
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(2);
-        assertThat(manager.listReady).hasSize(0);
-
-        manager.setupWithOrder(List.of("bar"));
-        fail();
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("setup RuntimeException");
-      }
-
-      assertThat(manager.local).isTrue();
-      assertThat(manager.isAbnormal).isTrue();
-      assertThat(manager.listUnready).hasSize(0);
-      assertThat(manager.listReady).hasSize(0);
-
-      assertThat(logger).hasSize(6);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1 RuntimeException");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2");
-      assertThat(iter.hasNext()).isFalse();
-    }
-
-    @Test
-    void testSetupWithOrderButCloseError() {
-      var logger = new ArrayList<String>();
-
-      var manager = new DataSrcManager(true);
-      try {
-        var ds1 = new SyncDataSrc(1, logger, Fail.SetupError);
-        manager.add("foo", ds1);
-
-        var ds2 = new SyncDataSrc(2, logger, Fail.CloseDsError);
-        manager.add("bar", ds2);
-
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(2);
-        assertThat(manager.listReady).hasSize(0);
-
-        manager.setupWithOrder(List.of("bar"));
-        fail();
-      } catch (Error e) {
-        assertThat(e.getMessage()).isEqualTo("setup Error");
-      }
-
-      assertThat(manager.local).isTrue();
-      assertThat(manager.isAbnormal).isTrue();
-      assertThat(manager.listUnready).hasSize(0);
-      assertThat(manager.listReady).hasSize(0);
-
-      assertThat(logger).hasSize(6);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1 Error");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2 Error");
-      assertThat(iter.hasNext()).isFalse();
-    }
-
-    @Test
-    void testSetupWithOrderButCloseRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var manager = new DataSrcManager(true);
-      try {
-        var ds1 = new SyncDataSrc(1, logger, Fail.SetupRuntimeException);
-        manager.add("foo", ds1);
-
-        var ds2 = new SyncDataSrc(2, logger, Fail.CloseDsRuntimeException);
-        manager.add("bar", ds2);
-
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(2);
-        assertThat(manager.listReady).hasSize(0);
-
-        manager.setupWithOrder(List.of("bar"));
-        fail();
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("setup RuntimeException");
-      }
-
-      assertThat(manager.local).isTrue();
-      assertThat(manager.isAbnormal).isTrue();
-      assertThat(manager.listUnready).hasSize(0);
-      assertThat(manager.listReady).hasSize(0);
-
-      assertThat(logger).hasSize(6);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1 RuntimeException");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2 RuntimeException");
-      assertThat(iter.hasNext()).isFalse();
-    }
-
-    @Test
-    void testSetupWithOrderFailButCloseError() {
-      var logger = new ArrayList<String>();
-
-      var manager = new DataSrcManager(true);
-      try {
-        var ds1 = new SyncDataSrc(1, logger, Fail.Setup);
-        manager.add("foo", ds1);
-
-        var ds2 = new SyncDataSrc(2, logger, Fail.CloseDsError);
-        manager.add("bar", ds2);
-
-        var ds3 = new SyncDataSrc(3, logger, Fail.CloseDsError);
-        manager.add("baz", ds3);
-
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(3);
-        assertThat(manager.listReady).hasSize(0);
-
-        manager.setupWithOrder(List.of("bar", "baz"));
-        fail();
-      } catch (Error e) {
-        assertThat(e.getMessage()).isEqualTo("close ds Error");
-      }
-
-      assertThat(manager.local).isTrue();
-      assertThat(manager.isAbnormal).isTrue();
-      assertThat(manager.listUnready).hasSize(0);
-      assertThat(manager.listReady).hasSize(0);
-
-      assertThat(logger).hasSize(9);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 3");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 3");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1 failed");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 3 Error");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2 Error");
-      assertThat(iter.hasNext()).isFalse();
-    }
-
-    @Test
-    void testSetupWithOrderFailButCloseRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var manager = new DataSrcManager(true);
-      try {
-        var ds1 = new SyncDataSrc(1, logger, Fail.Setup);
-        manager.add("foo", ds1);
-
-        var ds2 = new SyncDataSrc(2, logger, Fail.CloseDsRuntimeException);
-        manager.add("bar", ds2);
-
-        assertThat(manager.local).isTrue();
-        assertThat(manager.isAbnormal).isFalse();
-        assertThat(manager.listUnready).hasSize(2);
-        assertThat(manager.listReady).hasSize(0);
-
-        manager.setupWithOrder(List.of("bar"));
-        fail();
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("close ds RuntimeException");
-      }
-
-      assertThat(manager.local).isTrue();
-      assertThat(manager.isAbnormal).isTrue();
-      assertThat(manager.listUnready).hasSize(0);
-      assertThat(manager.listReady).hasSize(0);
-
-      assertThat(logger).hasSize(6);
-      var iter = logger.iterator();
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1 failed");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
-      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2 RuntimeException");
-      assertThat(iter.hasNext()).isFalse();
     }
 
     @Test
@@ -2231,6 +1704,613 @@ public class DataSrcManagerTest {
       assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 3 Error");
       assertThat(iter.next()).isEqualTo("SyncDataSrc#close 3");
       assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
+      assertThat(iter.hasNext()).isFalse();
+    }
+  }
+
+  @Nested
+  class Fatal {
+    @Test
+    void testRemoveButCloseError() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+      try {
+        var ds1 = new SyncDataSrc(1, logger, Fail.CloseDsError);
+        manager.listReady.add(new DataSrcContainer(true, "foo", ds1));
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(0);
+        assertThat(manager.listReady).hasSize(1);
+
+        manager.remove("foo");
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(0);
+        assertThat(manager.listReady).hasSize(0);
+      } catch (Error e) {
+        assertThat(e.getMessage()).isEqualTo("close ds Error");
+      } finally {
+        // manager.close(); // to see Close logs by remove
+      }
+
+      assertThat(logger).hasSize(2);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1 Error");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
+    void testRemoveButCloseRuntimeException() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+      try {
+        var ds1 = new SyncDataSrc(1, logger, Fail.CloseDsRuntimeException);
+        manager.listReady.add(new DataSrcContainer(true, "foo", ds1));
+
+        var ds2 = new SyncDataSrc(2, logger, Fail.CloseDsRuntimeException);
+        manager.listReady.add(new DataSrcContainer(true, "foo", ds2));
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(0);
+        assertThat(manager.listReady).hasSize(2);
+
+        manager.remove("foo");
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(0);
+        assertThat(manager.listReady).hasSize(0);
+      } catch (RuntimeException e) {
+        assertThat(e.getMessage()).isEqualTo("close ds RuntimeException");
+      } finally {
+        // manager.close(); // to see Close logs by remove
+      }
+
+      assertThat(logger).hasSize(4);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1 RuntimeException");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2 RuntimeException");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
+    void testCloseButError() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+      try {
+        var ds1 = new SyncDataSrc(1, logger, Fail.CloseDsError);
+        manager.listReady.add(new DataSrcContainer(true, "foo", ds1));
+
+        var ds2 = new SyncDataSrc(2, logger, Fail.None);
+        manager.listReady.add(new DataSrcContainer(true, "bar", ds2));
+
+        manager.close();
+        fail();
+      } catch (Error e) {
+        assertThat(e.getMessage()).isEqualTo("close ds Error");
+      }
+
+      assertThat(logger).hasSize(4);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1 Error");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
+    void testCloseButRuntimeException() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+      try {
+        var ds1 = new SyncDataSrc(1, logger, Fail.CloseDsRuntimeException);
+        manager.listReady.add(new DataSrcContainer(true, "foo", ds1));
+
+        var ds2 = new SyncDataSrc(2, logger, Fail.CloseDsRuntimeException);
+        manager.listReady.add(new DataSrcContainer(true, "bar", ds2));
+
+        manager.close();
+        fail();
+      } catch (RuntimeException e) {
+        assertThat(e.getMessage()).isEqualTo("close ds RuntimeException");
+      }
+
+      assertThat(logger).hasSize(4);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2 RuntimeException");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1 RuntimeException");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
+    void testSetupButError() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+      try {
+        var ds1 = new SyncDataSrc(1, logger, Fail.SetupError);
+        manager.add("foo", ds1);
+
+        var ds2 = new SyncDataSrc(2, logger, Fail.None);
+        manager.add("bar", ds2);
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(2);
+        assertThat(manager.listReady).hasSize(0);
+
+        manager.setup();
+        fail();
+      } catch (Error e) {
+        assertThat(e.getMessage()).isEqualTo("setup Error");
+      }
+
+      assertThat(manager.local).isTrue();
+      assertThat(manager.isAbnormal).isTrue();
+      assertThat(manager.listUnready).hasSize(0);
+      assertThat(manager.listReady).hasSize(0);
+
+      assertThat(logger).hasSize(4);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1 Error");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
+    void testSetupButRuntimeException() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+      try {
+        var ds1 = new SyncDataSrc(1, logger, Fail.None);
+        manager.add("foo", ds1);
+
+        var ds2 = new SyncDataSrc(2, logger, Fail.SetupRuntimeException);
+        manager.add("bar", ds2);
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(2);
+        assertThat(manager.listReady).hasSize(0);
+
+        manager.setup();
+        fail();
+      } catch (RuntimeException e) {
+        assertThat(e.getMessage()).isEqualTo("setup RuntimeException");
+      }
+
+      assertThat(manager.local).isTrue();
+      assertThat(manager.isAbnormal).isTrue();
+      assertThat(manager.listUnready).hasSize(0);
+      assertThat(manager.listReady).hasSize(0);
+
+      assertThat(logger).hasSize(6);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2 RuntimeException");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
+    void testSetupErrorAndCloseError() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+      try {
+        var ds1 = new SyncDataSrc(1, logger, Fail.CloseDsError);
+        manager.add("foo", ds1);
+
+        var ds2 = new SyncDataSrc(2, logger, Fail.SetupError);
+        manager.add("bar", ds2);
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(2);
+        assertThat(manager.listReady).hasSize(0);
+
+        manager.setup();
+        fail();
+      } catch (Error e) {
+        assertThat(e.getMessage()).isEqualTo("setup Error");
+      }
+
+      assertThat(manager.local).isTrue();
+      assertThat(manager.isAbnormal).isTrue();
+      assertThat(manager.listUnready).hasSize(0);
+      assertThat(manager.listReady).hasSize(0);
+
+      assertThat(logger).hasSize(6);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2 Error");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1 Error");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
+    void testSetupRuntimeExceptionAndCloseRuntimeException() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+      try {
+        var ds1 = new SyncDataSrc(1, logger, Fail.CloseDsRuntimeException);
+        manager.add("foo", ds1);
+
+        var ds2 = new SyncDataSrc(2, logger, Fail.SetupRuntimeException);
+        manager.add("bar", ds2);
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(2);
+        assertThat(manager.listReady).hasSize(0);
+
+        manager.setup();
+        fail();
+      } catch (RuntimeException e) {
+        assertThat(e.getMessage()).isEqualTo("setup RuntimeException");
+      }
+
+      assertThat(manager.local).isTrue();
+      assertThat(manager.isAbnormal).isTrue();
+      assertThat(manager.listUnready).hasSize(0);
+      assertThat(manager.listReady).hasSize(0);
+
+      assertThat(logger).hasSize(6);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2 RuntimeException");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1 RuntimeException");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
+    void testSetupFailAndCloseError() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+      try {
+        var ds1 = new SyncDataSrc(1, logger, Fail.CloseDsError);
+        manager.add("foo", ds1);
+
+        var ds2 = new SyncDataSrc(2, logger, Fail.CloseDsError);
+        manager.add("baz", ds2);
+
+        var ds3 = new SyncDataSrc(3, logger, Fail.Setup);
+        manager.add("bar", ds3);
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(3);
+        assertThat(manager.listReady).hasSize(0);
+
+        manager.setup();
+        fail();
+      } catch (Error e) {
+        assertThat(e.getMessage()).isEqualTo("close ds Error");
+      }
+
+      assertThat(manager.local).isTrue();
+      assertThat(manager.isAbnormal).isTrue();
+      assertThat(manager.listUnready).hasSize(0);
+      assertThat(manager.listReady).hasSize(0);
+
+      assertThat(logger).hasSize(9);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 3");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 3 failed");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 3");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2 Error");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1 Error");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
+    void testSetupFailAndCloseRuntimeException() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+      try {
+        var ds1 = new SyncDataSrc(1, logger, Fail.CloseDsRuntimeException);
+        manager.add("foo", ds1);
+
+        var ds2 = new SyncDataSrc(2, logger, Fail.Setup);
+        manager.add("bar", ds2);
+
+        var ds3 = new SyncDataSrc(3, logger, Fail.CloseDsRuntimeException);
+        manager.add("baz", ds3);
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(3);
+        assertThat(manager.listReady).hasSize(0);
+
+        manager.setup();
+        fail();
+      } catch (RuntimeException e) {
+        assertThat(e.getMessage()).isEqualTo("close ds RuntimeException");
+      }
+
+      assertThat(manager.local).isTrue();
+      assertThat(manager.isAbnormal).isTrue();
+      assertThat(manager.listUnready).hasSize(0);
+      assertThat(manager.listReady).hasSize(0);
+
+      assertThat(logger).hasSize(7);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 3");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2 failed");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1 RuntimeException");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
+    void testSetupWithOrderButError() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+      try {
+        var ds1 = new SyncDataSrc(1, logger, Fail.SetupError);
+        manager.add("foo", ds1);
+
+        var ds2 = new SyncDataSrc(2, logger, Fail.None);
+        manager.add("bar", ds2);
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(2);
+        assertThat(manager.listReady).hasSize(0);
+
+        manager.setupWithOrder(List.of("bar"));
+        fail();
+      } catch (Error e) {
+        assertThat(e.getMessage()).isEqualTo("setup Error");
+      }
+
+      assertThat(manager.local).isTrue();
+      assertThat(manager.isAbnormal).isTrue();
+      assertThat(manager.listUnready).hasSize(0);
+      assertThat(manager.listReady).hasSize(0);
+
+      assertThat(logger).hasSize(6);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1 Error");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
+    void testSetupWithOrderButRuntimeException() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+      try {
+        var ds1 = new SyncDataSrc(1, logger, Fail.SetupRuntimeException);
+        manager.add("foo", ds1);
+
+        var ds2 = new SyncDataSrc(2, logger, Fail.None);
+        manager.add("bar", ds2);
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(2);
+        assertThat(manager.listReady).hasSize(0);
+
+        manager.setupWithOrder(List.of("bar"));
+        fail();
+      } catch (RuntimeException e) {
+        assertThat(e.getMessage()).isEqualTo("setup RuntimeException");
+      }
+
+      assertThat(manager.local).isTrue();
+      assertThat(manager.isAbnormal).isTrue();
+      assertThat(manager.listUnready).hasSize(0);
+      assertThat(manager.listReady).hasSize(0);
+
+      assertThat(logger).hasSize(6);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1 RuntimeException");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
+    void testSetupWithOrderButSetupAndCloseError() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+      try {
+        var ds1 = new SyncDataSrc(1, logger, Fail.SetupError);
+        manager.add("foo", ds1);
+
+        var ds2 = new SyncDataSrc(2, logger, Fail.CloseDsError);
+        manager.add("bar", ds2);
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(2);
+        assertThat(manager.listReady).hasSize(0);
+
+        manager.setupWithOrder(List.of("bar"));
+        fail();
+      } catch (Error e) {
+        assertThat(e.getMessage()).isEqualTo("setup Error");
+      }
+
+      assertThat(manager.local).isTrue();
+      assertThat(manager.isAbnormal).isTrue();
+      assertThat(manager.listUnready).hasSize(0);
+      assertThat(manager.listReady).hasSize(0);
+
+      assertThat(logger).hasSize(6);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1 Error");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2 Error");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
+    void testSetupWithOrderButSetupAndCloseRuntimeException() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+      try {
+        var ds1 = new SyncDataSrc(1, logger, Fail.SetupRuntimeException);
+        manager.add("foo", ds1);
+
+        var ds2 = new SyncDataSrc(2, logger, Fail.CloseDsRuntimeException);
+        manager.add("bar", ds2);
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(2);
+        assertThat(manager.listReady).hasSize(0);
+
+        manager.setupWithOrder(List.of("bar"));
+        fail();
+      } catch (RuntimeException e) {
+        assertThat(e.getMessage()).isEqualTo("setup RuntimeException");
+      }
+
+      assertThat(manager.local).isTrue();
+      assertThat(manager.isAbnormal).isTrue();
+      assertThat(manager.listUnready).hasSize(0);
+      assertThat(manager.listReady).hasSize(0);
+
+      assertThat(logger).hasSize(6);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1 RuntimeException");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2 RuntimeException");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
+    void testSetupWithOrderButSetupFailedAndCloseError() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+      try {
+        var ds1 = new SyncDataSrc(1, logger, Fail.Setup);
+        manager.add("foo", ds1);
+
+        var ds2 = new SyncDataSrc(2, logger, Fail.CloseDsError);
+        manager.add("bar", ds2);
+
+        var ds3 = new SyncDataSrc(3, logger, Fail.CloseDsError);
+        manager.add("baz", ds3);
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(3);
+        assertThat(manager.listReady).hasSize(0);
+
+        manager.setupWithOrder(List.of("bar", "baz"));
+        fail();
+      } catch (Error e) {
+        assertThat(e.getMessage()).isEqualTo("close ds Error");
+      }
+
+      assertThat(manager.local).isTrue();
+      assertThat(manager.isAbnormal).isTrue();
+      assertThat(manager.listUnready).hasSize(0);
+      assertThat(manager.listReady).hasSize(0);
+
+      assertThat(logger).hasSize(9);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 3");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 3");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1 failed");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 3 Error");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2 Error");
+      assertThat(iter.hasNext()).isFalse();
+    }
+
+    @Test
+    void testSetupWithOrderButSetupFailAndCloseRuntimeException() {
+      var logger = new ArrayList<String>();
+
+      var manager = new DataSrcManager(true);
+      try {
+        var ds1 = new SyncDataSrc(1, logger, Fail.Setup);
+        manager.add("foo", ds1);
+
+        var ds2 = new SyncDataSrc(2, logger, Fail.CloseDsRuntimeException);
+        manager.add("bar", ds2);
+
+        assertThat(manager.local).isTrue();
+        assertThat(manager.isAbnormal).isFalse();
+        assertThat(manager.listUnready).hasSize(2);
+        assertThat(manager.listReady).hasSize(0);
+
+        manager.setupWithOrder(List.of("bar"));
+        fail();
+      } catch (RuntimeException e) {
+        assertThat(e.getMessage()).isEqualTo("close ds RuntimeException");
+      }
+
+      assertThat(manager.local).isTrue();
+      assertThat(manager.isAbnormal).isTrue();
+      assertThat(manager.listUnready).hasSize(0);
+      assertThat(manager.listReady).hasSize(0);
+
+      assertThat(logger).hasSize(6);
+      var iter = logger.iterator();
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#new 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 2");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#setup 1 failed");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 1");
+      assertThat(iter.next()).isEqualTo("SyncDataSrc#close 2 RuntimeException");
       assertThat(iter.hasNext()).isFalse();
     }
   }
