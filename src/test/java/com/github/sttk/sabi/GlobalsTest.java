@@ -163,7 +163,7 @@ public class GlobalsTest {
 
   @SuppressWarnings("try")
   @Test
-  void testUsesButAlreadyFixed() {
+  void testUsesButAlreadyFixedBySetup() {
     var logger = new ArrayList<String>();
 
     Globals.uses("ds1", new SyncDataSrc(1, logger, Fail.None));
@@ -175,6 +175,43 @@ public class GlobalsTest {
     assertThat(Globals.DATA_SRCS_FIXED.get()).isFalse();
 
     try (var ac = Globals.setup()) {
+      assertThat(Globals.DATA_SRC_MANAGER.listUnready).isEmpty();
+      assertThat(Globals.DATA_SRC_MANAGER.listReady).hasSize(1);
+      assertThat(Globals.DATA_SRC_MANAGER.local).isFalse();
+      assertThat(Globals.DATA_SRC_MANAGER.isAbnormal).isFalse();
+      assertThat(Globals.DATA_SRCS_FIXED.get()).isTrue();
+
+      Globals.uses("ds2", new SyncDataSrc(2, logger, Fail.None));
+
+      assertThat(Globals.DATA_SRC_MANAGER.listUnready).isEmpty();
+      assertThat(Globals.DATA_SRC_MANAGER.listReady).hasSize(1);
+      assertThat(Globals.DATA_SRC_MANAGER.local).isFalse();
+      assertThat(Globals.DATA_SRC_MANAGER.isAbnormal).isFalse();
+      assertThat(Globals.DATA_SRCS_FIXED.get()).isTrue();
+    } catch (Exception e) {
+    }
+
+    assertThat(Globals.DATA_SRC_MANAGER.listUnready).isEmpty();
+    assertThat(Globals.DATA_SRC_MANAGER.listReady).isEmpty();
+    assertThat(Globals.DATA_SRC_MANAGER.local).isFalse();
+    assertThat(Globals.DATA_SRC_MANAGER.isAbnormal).isFalse();
+    assertThat(Globals.DATA_SRCS_FIXED.get()).isTrue();
+  }
+
+  @SuppressWarnings("try")
+  @Test
+  void testUsesButAlreadyFixedBySetupWithOrder() {
+    var logger = new ArrayList<String>();
+
+    Globals.uses("ds1", new SyncDataSrc(1, logger, Fail.None));
+
+    assertThat(Globals.DATA_SRC_MANAGER.listUnready).hasSize(1);
+    assertThat(Globals.DATA_SRC_MANAGER.listReady).isEmpty();
+    assertThat(Globals.DATA_SRC_MANAGER.local).isFalse();
+    assertThat(Globals.DATA_SRC_MANAGER.isAbnormal).isFalse();
+    assertThat(Globals.DATA_SRCS_FIXED.get()).isFalse();
+
+    try (var ac = Globals.setupWithOrder("bar", "foo")) {
       assertThat(Globals.DATA_SRC_MANAGER.listUnready).isEmpty();
       assertThat(Globals.DATA_SRC_MANAGER.listReady).hasSize(1);
       assertThat(Globals.DATA_SRC_MANAGER.local).isFalse();
