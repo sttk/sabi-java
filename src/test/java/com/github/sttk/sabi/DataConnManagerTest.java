@@ -1594,6 +1594,19 @@ public class DataConnManagerTest {
       assertThat(manager.orderedNames).containsExactly("baz", "bar");
       assertThat(manager.committed).isFalse();
     }
+
+    @Test
+    void testNewWithCommitOrderButNotAddAndCommit() {
+      var manager = new DataConnManager(List.of("bar", "baz", "foo"));
+      try {
+        var builders = manager.newTxnFailureReportBuilders(null);
+        manager.commit(builders);
+      } catch (Exception e) {
+        fail(e);
+      } finally {
+        manager.close();
+      }
+    }
   }
 
   @Nested
@@ -1780,6 +1793,19 @@ public class DataConnManagerTest {
               "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByUncommitted Err:null} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = java.lang.String ???, file = TestDoubles.java, line = *** }}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$AsyncDataConn cause:{State:NoneByUncommitted Err:null} rollback:{State:NoneByRolledBack Err:null}}]");
       assertThat(iter.next()).isEqualTo("AsyncDataConn#close 2");
       assertThat(iter.next()).isEqualTo("SyncDataConn#close 1");
+    }
+
+    @Test
+    void testNewWithCommitOrderButNotAddAndRollback() {
+      var manager = new DataConnManager(List.of("bar", "baz", "foo"));
+      try {
+        var builders = manager.newTxnFailureReportBuilders(new Err("logic error"));
+        manager.rollback(builders);
+      } catch (Exception e) {
+        fail(e);
+      } finally {
+        manager.close();
+      }
     }
   }
 
