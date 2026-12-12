@@ -58,7 +58,17 @@ public final class LogicRunner implements AutoCloseable {
       throw new Err(new DataHubError.AbnormalState());
     }
 
-    this.hub.dataRun.begin();
+    try {
+      this.hub.dataRun.begin();
+    } catch (Err err) {
+      throw err;
+    } catch (RuntimeException e) {
+      this.hub.dataRun.abend();
+      throw e;
+    } catch (Throwable t) {
+      this.hub.dataRun.abend();
+      throw Error.class.cast(t);
+    }
 
     Err logicErr = null;
     try {
@@ -119,7 +129,17 @@ public final class LogicRunner implements AutoCloseable {
       throw new Err(new DataHubError.AbnormalState());
     }
 
-    this.hub.dataRun.begin();
+    try {
+      this.hub.dataRun.begin();
+    } catch (Err err) {
+      throw err;
+    } catch (RuntimeException e) {
+      this.hub.dataRun.abend();
+      throw e;
+    } catch (Throwable t) {
+      this.hub.dataRun.abend();
+      throw Error.class.cast(t);
+    }
 
     Throwable firstThrowable = null;
     Err txnErr = null;

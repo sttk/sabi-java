@@ -35,6 +35,12 @@ public final class LogicRun {
       } catch (Err err) {
         this.errors.add(new ErrEntry(0, "", err));
         this.errAt = LogicErrAt.Begin;
+      } catch (RuntimeException e) {
+        this.hub.dataRun.abend();
+        throw e;
+      } catch (Throwable t) {
+        this.hub.dataRun.abend();
+        throw Error.class.cast(t);
       }
     } else {
       this.errAt = LogicErrAt.Run;
