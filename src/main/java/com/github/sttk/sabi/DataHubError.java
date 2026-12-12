@@ -35,14 +35,6 @@ public sealed interface DataHubError {
   record NoDataSrcToCreateDataConn(String name, String typeName) implements DataHubError {}
 
   /**
-   * Indicates that one or more logic executions failed within a {@link LogicRun} or {@link
-   * LogicTxn}.
-   *
-   * @param errors the list of error entries produced by the failed logic executions
-   */
-  record FailToRunLogic(List<ErrEntry> errors) implements DataHubError {}
-
-  /**
    * Indicates that the {@link DataHub} is in an abnormal state after an unhandled {@link
    * RuntimeException} or {@link Error} caused an abnormal termination.
    */

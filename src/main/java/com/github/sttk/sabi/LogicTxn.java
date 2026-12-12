@@ -63,13 +63,14 @@ public final class LogicTxn {
           try {
             logic.run((D) this.hub);
           } catch (Err err) {
-            var name = String.format("LogicTxn#run(logic-%d)", index);
-            this.errors.add(new ErrEntry(index, name, err));
+            this.errors.add(makeErrEntry(index, "run", err));
           } catch (RuntimeException e) {
-            endInFatal(e, index, "run");
+            this.errors.add(makeErrEntry(index, "run", e));
+            rollbackAndAbendInFatal(e);
             throw e;
           } catch (Throwable t) {
-            endInFatal(Error.class.cast(t), index, "run");
+            this.errors.add(makeErrEntry(index, "run", Error.class.cast(t)));
+            rollbackAndAbendInFatal(t);
             throw t;
           }
         }
@@ -103,13 +104,14 @@ public final class LogicTxn {
         try {
           logic.run((D) this.hub);
         } catch (Err err) {
-          var name = String.format("LogicTxn#runForce(logic-%d)", index);
-          this.errors.add(new ErrEntry(index, name, err));
+          this.errors.add(makeErrEntry(index, "runForce", err));
         } catch (RuntimeException e) {
-          endInFatal(e, index, "runForce");
+          this.errors.add(makeErrEntry(index, "runForce", e));
+          rollbackAndAbendInFatal(e);
           throw e;
         } catch (Throwable t) {
-          endInFatal(Error.class.cast(t), index, "runForce");
+          this.errors.add(makeErrEntry(index, "runForce", Error.class.cast(t)));
+          rollbackAndAbendInFatal(t);
           throw t;
         }
         return this;
@@ -142,14 +144,15 @@ public final class LogicTxn {
           try {
             logic.run((D) this.hub);
           } catch (Err err) {
-            var name = String.format("LogicTxn#runOrBlock(logic-%d)", index);
-            this.errors.add(new ErrEntry(index, name, err));
+            this.errors.add(makeErrEntry(index, "runOrBlock", err));
             this.errAt = LogicErrAt.Block;
           } catch (RuntimeException e) {
-            endInFatal(e, index, "runOrBlock");
+            this.errors.add(makeErrEntry(index, "runOrBlock", e));
+            rollbackAndAbendInFatal(e);
             throw e;
           } catch (Throwable t) {
-            endInFatal(Error.class.cast(t), index, "runOrBlock");
+            this.errors.add(makeErrEntry(index, "runOrBlock", Error.class.cast(t)));
+            rollbackAndAbendInFatal(t);
             throw t;
           }
         }
@@ -171,98 +174,105 @@ public final class LogicTxn {
       throw new Err(new DataHubError.AbnormalState());
     }
 
-    try {
-      switch (this.errAt) {
-        case Begin:
-          this.hub.dataRun.end();
-          throw this.errors.get(0).err();
-        case Run:
-          if (this.errors.isEmpty()) {
-            var builders = this.hub.dataRun.newTxnFailureReportBuilders(null);
-            Throwable firstThrowable = null;
+    Throwable firstThrowable = null;
+    Err txnErr = null;
+
+    switch (this.errAt) {
+      case Begin:
+        txnErr = this.errors.get(0).err();
+        break;
+
+      case Run:
+        {
+          if (!this.errors.isEmpty()) {
+            txnErr = new Err(new LogicError.FailToRunLogic(this.errors));
+          }
+          var builders = this.hub.dataRun.newTxnFailureReportBuilders(txnErr);
+          if (txnErr == null) {
             try {
               this.hub.dataRun.commit(builders);
+            } catch (Err err) {
+              txnErr = err;
+            } catch (RuntimeException e) {
+              txnErr = new Err(new LogicError.RuntimeExceptionOccurred(), e);
+              firstThrowable = e;
             } catch (Throwable t) {
+              txnErr = new Err(new LogicError.ErrorOccurred(), t);
               firstThrowable = t;
             }
-            if (firstThrowable != null) {
-              try {
-                this.hub.dataRun.rollback(builders);
-              } catch (Throwable t) {
-                if (firstThrowable instanceof Err) {
-                  t.addSuppressed(firstThrowable);
-                  firstThrowable = t;
-                } else {
-                  firstThrowable.addSuppressed(t);
-                }
-              }
-            }
-            if (firstThrowable == null) {
-              this.hub.dataRun.end();
-            } else if (firstThrowable instanceof Err) {
-              try {
-                this.hub.dataRun.end();
-              } catch (Throwable t) {
-                t.addSuppressed(firstThrowable);
-                firstThrowable = t;
-              }
-              throw firstThrowable;
-            } else {
-              throw firstThrowable;
-            }
-          } else {
-            var logicErr = new Err(new DataHubError.FailToRunLogic(this.errors));
-            var builders = this.hub.dataRun.newTxnFailureReportBuilders(logicErr);
-            this.hub.dataRun.rollback(builders);
-            this.hub.dataRun.end();
-            throw logicErr;
           }
-          return;
-        default: // Block
-          var logicErr = new Err(new DataHubError.FailToRunLogic(this.errors));
-          var builders = this.hub.dataRun.newTxnFailureReportBuilders(logicErr);
-          this.hub.dataRun.rollback(builders);
-          this.hub.dataRun.end();
-          throw logicErr;
+          if (txnErr != null) {
+            try {
+              this.hub.dataRun.rollback(builders);
+            } catch (Throwable t) {
+              if (firstThrowable == null) {
+                firstThrowable = t;
+              } else {
+                firstThrowable.addSuppressed(t);
+              }
+            }
+          }
+        }
+        break;
+
+      default: // Block:
+        {
+          txnErr = new Err(new LogicError.FailToRunLogic(this.errors));
+          var builders = this.hub.dataRun.newTxnFailureReportBuilders(txnErr);
+          try {
+            this.hub.dataRun.rollback(builders);
+          } catch (Throwable t) {
+            t.addSuppressed(txnErr);
+            firstThrowable = t;
+          }
+        }
+        break;
+    }
+
+    if (firstThrowable == null) {
+      try {
+        this.hub.dataRun.end();
+      } catch (Throwable t) {
+        firstThrowable = t;
       }
-    } catch (Err err) {
-      throw err;
-    } catch (RuntimeException e) {
+    }
+
+    if (firstThrowable != null) {
       this.hub.dataRun.abend();
-      throw e;
-    } catch (Throwable t) {
-      this.hub.dataRun.abend();
-      throw Error.class.cast(t);
+      if (firstThrowable instanceof RuntimeException) {
+        throw RuntimeException.class.cast(firstThrowable);
+      } else {
+        throw Error.class.cast(firstThrowable);
+      }
+    }
+
+    if (txnErr != null) {
+      throw txnErr;
     }
   }
 
-  void endInFatal(RuntimeException e, int index, String methodName) {
-    try {
-      var name = String.format("LogicTxn#%s(logic-%d)", methodName, index);
-      var err = new Err(new LogicTxnError.RuntimeExceptionOccurred(), e);
-      this.errors.add(new ErrEntry(index, name, err));
-
-      var logicErr = new Err(new DataHubError.FailToRunLogic(this.errors));
-      var builders = this.hub.dataRun.newTxnFailureReportBuilders(logicErr);
-      this.hub.dataRun.rollback(builders);
-    } catch (Throwable t) {
-      e.addSuppressed(t);
-    } finally {
-      this.hub.dataRun.abend();
-    }
+  private ErrEntry makeErrEntry(int index, String methodName, Err err) {
+    var name = String.format("LogicTxn#%s(logic-%d)", methodName, index);
+    return new ErrEntry(index, name, err);
   }
 
-  void endInFatal(Error e, int index, String methodName) {
-    try {
-      var name = String.format("LogicTxn#%s(logic-%d)", methodName, index);
-      var err = new Err(new LogicTxnError.ErrorOccurred(), e);
-      this.errors.add(new ErrEntry(index, name, err));
+  private ErrEntry makeErrEntry(int index, String methodName, RuntimeException e) {
+    var name = String.format("LogicTxn#%s(logic-%d)", methodName, index);
+    return new ErrEntry(index, name, new Err(new LogicError.RuntimeExceptionOccurred(), e));
+  }
 
-      var logicErr = new Err(new DataHubError.FailToRunLogic(this.errors));
-      var builders = this.hub.dataRun.newTxnFailureReportBuilders(logicErr);
+  private ErrEntry makeErrEntry(int index, String methodName, Error e) {
+    var name = String.format("LogicTxn#%s(logic-%d)", methodName, index);
+    return new ErrEntry(index, name, new Err(new LogicError.ErrorOccurred(), e));
+  }
+
+  private void rollbackAndAbendInFatal(Throwable prevThrowable) {
+    var txnErr = new Err(new LogicError.FailToRunLogic(this.errors));
+    var builders = this.hub.dataRun.newTxnFailureReportBuilders(txnErr);
+    try {
       this.hub.dataRun.rollback(builders);
     } catch (Throwable t) {
-      e.addSuppressed(t);
+      prevThrowable.addSuppressed(t);
     } finally {
       this.hub.dataRun.abend();
     }

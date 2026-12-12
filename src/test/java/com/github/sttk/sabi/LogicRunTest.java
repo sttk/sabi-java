@@ -99,7 +99,7 @@ public class LogicRunTest {
         fail();
       } catch (Err err) {
         switch (err.getReason()) {
-          case DataHubError.FailToRunLogic r -> {
+          case LogicError.FailToRunLogic r -> {
             assertThat(r.errors()).hasSize(1);
             assertThat(r.errors().get(0).index()).isEqualTo(0);
             assertThat(r.errors().get(0).name()).isEqualTo("LogicRun#run(logic-0)");
@@ -159,7 +159,7 @@ public class LogicRunTest {
         fail();
       } catch (Err err) {
         switch (err.getReason()) {
-          case DataHubError.FailToRunLogic r -> {
+          case LogicError.FailToRunLogic r -> {
             assertThat(r.errors()).hasSize(1);
             assertThat(r.errors().get(0).index()).isEqualTo(0);
             assertThat(r.errors().get(0).name()).isEqualTo("LogicRun#runOrBlock(logic-0)");
@@ -218,7 +218,7 @@ public class LogicRunTest {
         fail();
       } catch (Err err) {
         switch (err.getReason()) {
-          case DataHubError.FailToRunLogic r -> {
+          case LogicError.FailToRunLogic r -> {
             assertThat(r.errors()).hasSize(1);
             assertThat(r.errors().get(0).index()).isEqualTo(0);
             assertThat(r.errors().get(0).name()).isEqualTo("LogicRun#runForce(logic-0)");
@@ -736,7 +736,7 @@ public class LogicRunTest {
     }
 
     @Test
-    void testCloseException() {
+    void testCloseRuntimeException() {
       var logger = new ArrayList<String>();
 
       var runner = new LogicRunner(new DataHub());
@@ -785,6 +785,120 @@ public class LogicRunTest {
               "SyncDataSrc#createDataConn 2",
               "SyncDataConn#new 2",
               "Run the logic",
+              "SyncDataConn#close 2 RuntimeException",
+              "SyncDataConn#close 1 RuntimeException",
+              "SyncDataSrc#close 2",
+              "SyncDataSrc#close 1");
+    }
+
+    @Test
+    void testLogicFailAndCloseError() {
+      var logger = new ArrayList<String>();
+
+      var runner = new LogicRunner(new DataHub());
+      try (runner) {
+        runner.uses("foo", new SyncDataSrc(1, logger, Fail.CloseError));
+        runner.uses("bar", new SyncDataSrc(2, logger, Fail.CloseError));
+
+        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(2);
+        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
+        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
+        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
+        assertThat(runner.hub.dataRun.fixed).isFalse();
+
+        runner
+            .start()
+            .run(
+                (DataHub data) -> {
+                  var conn1 = data.getDataConn("foo", SyncDataConn.class);
+                  var conn2 = data.getDataConn("bar", SyncDataConn.class);
+                  logger.add("Run the logic and failed");
+                  throw new Err("logic fail");
+                })
+            .end();
+      } catch (Err err) {
+        fail(err);
+      } catch (Error e) {
+        assertThat(e.getMessage()).isEqualTo("close Error");
+        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).isEmpty();
+        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
+        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
+        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
+        assertThat(runner.hub.dataRun.fixed).isTrue();
+      }
+
+      assertThat(logger)
+          .containsExactly(
+              "SyncDataSrc#new 1",
+              "SyncDataSrc#new 2",
+              "SyncDataSrc#setup 1",
+              "SyncDataSrc#setup 2",
+              "SyncDataSrc#createDataConn 1",
+              "SyncDataConn#new 1",
+              "SyncDataSrc#createDataConn 2",
+              "SyncDataConn#new 2",
+              "Run the logic and failed",
+              "SyncDataConn#close 2 Error",
+              "SyncDataConn#close 1 Error",
+              "SyncDataSrc#close 2",
+              "SyncDataSrc#close 1");
+    }
+
+    @Test
+    void testLogicFailAndCloseRuntimeException() {
+      var logger = new ArrayList<String>();
+
+      var runner = new LogicRunner(new DataHub());
+      try (runner) {
+        runner.uses("foo", new SyncDataSrc(1, logger, Fail.CloseRuntimeException));
+        runner.uses("bar", new SyncDataSrc(2, logger, Fail.CloseRuntimeException));
+
+        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(2);
+        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
+        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
+        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
+        assertThat(runner.hub.dataRun.fixed).isFalse();
+
+        runner
+            .start()
+            .run(
+                (DataHub data) -> {
+                  var conn1 = data.getDataConn("foo", SyncDataConn.class);
+                  var conn2 = data.getDataConn("bar", SyncDataConn.class);
+                  logger.add("Run the logic but failed");
+                  throw new Err("logic fail");
+                })
+            .end();
+      } catch (Err err) {
+        fail(err);
+      } catch (RuntimeException e) {
+        assertThat(e.getMessage()).isEqualTo("close RuntimeException");
+        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).isEmpty();
+        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
+        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
+        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
+        assertThat(runner.hub.dataRun.fixed).isTrue();
+      }
+
+      assertThat(logger)
+          .containsExactly(
+              "SyncDataSrc#new 1",
+              "SyncDataSrc#new 2",
+              "SyncDataSrc#setup 1",
+              "SyncDataSrc#setup 2",
+              "SyncDataSrc#createDataConn 1",
+              "SyncDataConn#new 1",
+              "SyncDataSrc#createDataConn 2",
+              "SyncDataConn#new 2",
+              "Run the logic but failed",
               "SyncDataConn#close 2 RuntimeException",
               "SyncDataConn#close 1 RuntimeException",
               "SyncDataSrc#close 2",

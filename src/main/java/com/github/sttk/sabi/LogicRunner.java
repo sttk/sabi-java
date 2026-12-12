@@ -5,7 +5,7 @@
 package com.github.sttk.sabi;
 
 import com.github.sttk.errs.Err;
-import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Manages local {@link DataSrc} registrations and executes {@link Logic} units against a {@link
@@ -64,7 +64,8 @@ public final class LogicRunner implements AutoCloseable {
     try {
       logic.run((D) this.hub);
     } catch (Err err) {
-      logicErr = err;
+      var ee = new ErrEntry(0, "LogicRunner#run(logic)", err);
+      logicErr = new Err(new LogicError.FailToRunLogic(List.of(ee)));
     } catch (RuntimeException e) {
       this.hub.dataRun.abend();
       throw e;
@@ -77,9 +78,15 @@ public final class LogicRunner implements AutoCloseable {
       this.hub.dataRun.end();
     } catch (RuntimeException e) {
       this.hub.dataRun.abend();
+      if (logicErr != null) {
+        e.addSuppressed(logicErr);
+      }
       throw e;
     } catch (Throwable t) {
       this.hub.dataRun.abend();
+      if (logicErr != null) {
+        t.addSuppressed(logicErr);
+      }
       throw Error.class.cast(t);
     }
 
@@ -114,50 +121,79 @@ public final class LogicRunner implements AutoCloseable {
 
     this.hub.dataRun.begin();
 
-    ArrayList<TxnFailureReport.Builder> builders = null;
+    Throwable firstThrowable = null;
+    Err txnErr = null;
     try {
       logic.run((D) this.hub);
-      builders = this.hub.dataRun.newTxnFailureReportBuilders(null);
-      this.hub.dataRun.commit(builders);
-      this.hub.dataRun.end();
     } catch (Err err) {
-      if (builders == null) {
-        builders = this.hub.dataRun.newTxnFailureReportBuilders(err);
-      }
-      try {
-        this.hub.dataRun.rollback(builders);
-        this.hub.dataRun.end();
-      } catch (Throwable t) {
-        this.hub.dataRun.abend();
-        throw t;
-      }
-      throw err;
+      var ee = new ErrEntry(0, "LogicRunner#txn(logic)", err);
+      txnErr = new Err(new LogicError.FailToRunLogic(List.of(ee)));
     } catch (RuntimeException e) {
-      if (builders == null) {
-        var err = new Err(new LogicTxnError.RuntimeExceptionOccurred(), e);
-        builders = this.hub.dataRun.newTxnFailureReportBuilders(err);
-      }
-      try {
-        this.hub.dataRun.rollback(builders);
-      } catch (Throwable t) {
-        e.addSuppressed(t);
-      } finally {
-        this.hub.dataRun.abend();
-      }
-      throw e;
+      var err = new Err(new LogicError.RuntimeExceptionOccurred(), e);
+      var ee = new ErrEntry(0, "LogicRunner#txn(logic)", err);
+      txnErr = new Err(new LogicError.FailToRunLogic(List.of(ee)));
+      firstThrowable = e;
     } catch (Throwable t) {
-      if (builders == null) {
-        var err = new Err(new LogicTxnError.ErrorOccurred(), t);
-        builders = this.hub.dataRun.newTxnFailureReportBuilders(err);
+      var err = new Err(new LogicError.ErrorOccurred(), t);
+      var ee = new ErrEntry(0, "LogicRunner#txn(logic)", err);
+      txnErr = new Err(new LogicError.FailToRunLogic(List.of(ee)));
+      firstThrowable = t;
+    }
+
+    var builders = this.hub.dataRun.newTxnFailureReportBuilders(txnErr);
+    if (txnErr == null) {
+      try {
+        this.hub.dataRun.commit(builders);
+      } catch (Err err) {
+        txnErr = err;
+      } catch (RuntimeException e) {
+        txnErr = new Err(new LogicError.RuntimeExceptionOccurred(), e);
+        firstThrowable = e;
+      } catch (Throwable t) {
+        txnErr = new Err(new LogicError.ErrorOccurred(), t);
+        firstThrowable = t;
       }
+    }
+
+    if (txnErr != null) {
       try {
         this.hub.dataRun.rollback(builders);
-      } catch (Throwable tt) {
-        t.addSuppressed(tt);
-      } finally {
-        this.hub.dataRun.abend();
+      } catch (RuntimeException e) {
+        if (firstThrowable == null) {
+          firstThrowable = e;
+        } else {
+          firstThrowable.addSuppressed(e);
+        }
+      } catch (Throwable t) {
+        if (firstThrowable == null) {
+          firstThrowable = t;
+        } else {
+          firstThrowable.addSuppressed(t);
+        }
       }
-      throw Error.class.cast(t);
+    }
+
+    if (firstThrowable == null) {
+      try {
+        this.hub.dataRun.end();
+      } catch (RuntimeException e) {
+        firstThrowable = e;
+      } catch (Throwable t) {
+        firstThrowable = t;
+      }
+    }
+
+    if (firstThrowable != null) {
+      this.hub.dataRun.abend();
+      if (firstThrowable instanceof RuntimeException) {
+        throw RuntimeException.class.cast(firstThrowable);
+      } else {
+        throw Error.class.cast(firstThrowable);
+      }
+    }
+
+    if (txnErr != null) {
+      throw txnErr;
     }
   }
 

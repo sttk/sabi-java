@@ -119,13 +119,8 @@ final class DataRun {
   }
 
   void end() {
-    try {
-      this.dataConnManager.close();
-      this.fixed = false;
-    } catch (Throwable t) {
-      this.dataConnManager.abend();
-      throw t;
-    }
+    this.dataConnManager.close();
+    this.fixed = false;
   }
 
   void abend() {
