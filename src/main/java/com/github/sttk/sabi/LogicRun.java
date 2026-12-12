@@ -68,8 +68,7 @@ public final class LogicRun {
           try {
             logic.run((D) this.hub);
           } catch (Err err) {
-            var name = String.format("LogicRun#run(logic-%d)", index);
-            this.errors.add(new ErrEntry(index, name, err));
+            this.errors.add(makeErrEntry(index, "run", err));
           } catch (RuntimeException e) {
             this.hub.dataRun.abend();
             throw e;
@@ -108,8 +107,7 @@ public final class LogicRun {
         try {
           logic.run((D) this.hub);
         } catch (Err err) {
-          var name = String.format("LogicRun#runForce(logic-%d)", index);
-          this.errors.add(new ErrEntry(index, name, err));
+          this.errors.add(makeErrEntry(index, "runForce", err));
         } catch (RuntimeException e) {
           this.hub.dataRun.abend();
           throw e;
@@ -147,8 +145,7 @@ public final class LogicRun {
           try {
             logic.run((D) this.hub);
           } catch (Err err) {
-            var name = String.format("LogicRun#runOrBlock(logic-%d)", index);
-            this.errors.add(new ErrEntry(index, name, err));
+            this.errors.add(makeErrEntry(index, "runOrBlock", err));
             this.errAt = LogicErrAt.Block;
           } catch (RuntimeException e) {
             this.hub.dataRun.abend();
@@ -182,9 +179,15 @@ public final class LogicRun {
         this.hub.dataRun.end();
       } catch (RuntimeException e) {
         this.hub.dataRun.abend();
+        if (this.errors.isEmpty()) {
+          e.addSuppressed(new Err(new LogicError.FailToRunLogic(this.errors)));
+        }
         throw e;
       } catch (Throwable t) {
         this.hub.dataRun.abend();
+        if (this.errors.isEmpty()) {
+          t.addSuppressed(new Err(new LogicError.FailToRunLogic(this.errors)));
+        }
         throw Error.class.cast(t);
       }
     }
@@ -196,10 +199,15 @@ public final class LogicRun {
         if (this.errors.isEmpty()) {
           return;
         } else {
-          throw new Err(new DataHubError.FailToRunLogic(this.errors));
+          throw new Err(new LogicError.FailToRunLogic(this.errors));
         }
       default: // Block
-        throw new Err(new DataHubError.FailToRunLogic(this.errors));
+        throw new Err(new LogicError.FailToRunLogic(this.errors));
     }
+  }
+
+  private ErrEntry makeErrEntry(int index, String methodName, Err err) {
+    var name = String.format("LogicRun#%s(logic-%d)", methodName, index);
+    return new ErrEntry(index, name, err);
   }
 }

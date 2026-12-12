@@ -41,10 +41,18 @@ public class DataAccTest {
               });
         } catch (Err err) {
           switch (err.getReason()) {
-            case DataSrcError.FailToCastCreatedDataConn r -> {
-              assertThat(r.name()).isEqualTo("bar");
-              assertThat(r.fromTypeName()).isEqualTo(SyncDataConn.class.getName());
-              assertThat(r.toTypeName()).isEqualTo(AsyncDataConn.class.getName());
+            case LogicError.FailToRunLogic r0 -> {
+              assertThat(r0.errors()).hasSize(1);
+              assertThat(r0.errors().get(0).index()).isEqualTo(0);
+              assertThat(r0.errors().get(0).name()).isEqualTo("LogicRunner#txn(logic)");
+              switch (r0.errors().get(0).err().getReason()) {
+                case DataSrcError.FailToCastCreatedDataConn r1 -> {
+                  assertThat(r1.name()).isEqualTo("bar");
+                  assertThat(r1.fromTypeName()).isEqualTo(SyncDataConn.class.getName());
+                  assertThat(r1.toTypeName()).isEqualTo(AsyncDataConn.class.getName());
+                }
+                default -> fail(r0.errors().get(0).err());
+              }
             }
             default -> fail(err);
           }
@@ -76,7 +84,7 @@ public class DataAccTest {
               "SyncDataConn#close 2",
               "SyncDataConn#rollback 1",
               "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataSrcError$FailToCastCreatedDataConn FailToCastCreatedDataConn[name=bar, fromTypeName=com.github.sttk.sabi.TestDoubles$SyncDataConn, toTypeName=com.github.sttk.sabi.TestDoubles$AsyncDataConn], file = DataSrcContainer.java, line = ***, cause = java.lang.ClassCastException: com.github.sttk.sabi.TestDoubles$SyncDataConn cannot be cast to com.github.sttk.sabi.TestDoubles$AsyncDataConn }} rollback:{State:NoneByRolledBack Err:null}}]",
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataSrcError$FailToCastCreatedDataConn FailToCastCreatedDataConn[name=bar, fromTypeName=com.github.sttk.sabi.TestDoubles$SyncDataConn, toTypeName=com.github.sttk.sabi.TestDoubles$AsyncDataConn], file = DataSrcContainer.java, line = ***, cause = java.lang.ClassCastException: com.github.sttk.sabi.TestDoubles$SyncDataConn cannot be cast to com.github.sttk.sabi.TestDoubles$AsyncDataConn }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}]",
               "SyncDataConn#close 1",
               "SyncDataSrc#close 2",
               "SyncDataSrc#close 1");
@@ -171,10 +179,18 @@ public class DataAccTest {
               });
         } catch (Err err) {
           switch (err.getReason()) {
-            case DataConnError.FailToCastDataConn r -> {
-              assertThat(r.name()).isEqualTo("bar");
-              assertThat(r.fromTypeName()).isEqualTo(SyncDataConn.class.getName());
-              assertThat(r.toTypeName()).isEqualTo(AsyncDataConn.class.getName());
+            case LogicError.FailToRunLogic r0 -> {
+              assertThat(r0.errors()).hasSize(1);
+              assertThat(r0.errors().get(0).index()).isEqualTo(0);
+              assertThat(r0.errors().get(0).name()).isEqualTo("LogicRunner#txn(logic)");
+              switch (r0.errors().get(0).err().getReason()) {
+                case DataConnError.FailToCastDataConn r1 -> {
+                  assertThat(r1.name()).isEqualTo("bar");
+                  assertThat(r1.fromTypeName()).isEqualTo(SyncDataConn.class.getName());
+                  assertThat(r1.toTypeName()).isEqualTo(AsyncDataConn.class.getName());
+                }
+                default -> fail(r0.errors().get(0).err());
+              }
             }
             default -> fail(err);
           }
@@ -206,9 +222,9 @@ public class DataAccTest {
               "SyncDataConn#rollback 1",
               "SyncDataConn#rollback 2",
               "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$FailToCastDataConn FailToCastDataConn[name=bar, fromTypeName=com.github.sttk.sabi.TestDoubles$SyncDataConn, toTypeName=com.github.sttk.sabi.TestDoubles$AsyncDataConn], file = DataConnManager.java, line = ***, cause = java.lang.ClassCastException: com.github.sttk.sabi.TestDoubles$SyncDataConn cannot be cast to com.github.sttk.sabi.TestDoubles$AsyncDataConn }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$FailToCastDataConn FailToCastDataConn[name=bar, fromTypeName=com.github.sttk.sabi.TestDoubles$SyncDataConn, toTypeName=com.github.sttk.sabi.TestDoubles$AsyncDataConn], file = DataConnManager.java, line = ***, cause = java.lang.ClassCastException: com.github.sttk.sabi.TestDoubles$SyncDataConn cannot be cast to com.github.sttk.sabi.TestDoubles$AsyncDataConn }} rollback:{State:NoneByRolledBack Err:null}}]",
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$FailToCastDataConn FailToCastDataConn[name=bar, fromTypeName=com.github.sttk.sabi.TestDoubles$SyncDataConn, toTypeName=com.github.sttk.sabi.TestDoubles$AsyncDataConn], file = DataConnManager.java, line = ***, cause = java.lang.ClassCastException: com.github.sttk.sabi.TestDoubles$SyncDataConn cannot be cast to com.github.sttk.sabi.TestDoubles$AsyncDataConn }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$FailToCastDataConn FailToCastDataConn[name=bar, fromTypeName=com.github.sttk.sabi.TestDoubles$SyncDataConn, toTypeName=com.github.sttk.sabi.TestDoubles$AsyncDataConn], file = DataConnManager.java, line = ***, cause = java.lang.ClassCastException: com.github.sttk.sabi.TestDoubles$SyncDataConn cannot be cast to com.github.sttk.sabi.TestDoubles$AsyncDataConn }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}]",
               "SyncDataConn#onTxnFailure 2",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$FailToCastDataConn FailToCastDataConn[name=bar, fromTypeName=com.github.sttk.sabi.TestDoubles$SyncDataConn, toTypeName=com.github.sttk.sabi.TestDoubles$AsyncDataConn], file = DataConnManager.java, line = ***, cause = java.lang.ClassCastException: com.github.sttk.sabi.TestDoubles$SyncDataConn cannot be cast to com.github.sttk.sabi.TestDoubles$AsyncDataConn }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$FailToCastDataConn FailToCastDataConn[name=bar, fromTypeName=com.github.sttk.sabi.TestDoubles$SyncDataConn, toTypeName=com.github.sttk.sabi.TestDoubles$AsyncDataConn], file = DataConnManager.java, line = ***, cause = java.lang.ClassCastException: com.github.sttk.sabi.TestDoubles$SyncDataConn cannot be cast to com.github.sttk.sabi.TestDoubles$AsyncDataConn }} rollback:{State:NoneByRolledBack Err:null}}]",
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$FailToCastDataConn FailToCastDataConn[name=bar, fromTypeName=com.github.sttk.sabi.TestDoubles$SyncDataConn, toTypeName=com.github.sttk.sabi.TestDoubles$AsyncDataConn], file = DataConnManager.java, line = ***, cause = java.lang.ClassCastException: com.github.sttk.sabi.TestDoubles$SyncDataConn cannot be cast to com.github.sttk.sabi.TestDoubles$AsyncDataConn }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$FailToCastDataConn FailToCastDataConn[name=bar, fromTypeName=com.github.sttk.sabi.TestDoubles$SyncDataConn, toTypeName=com.github.sttk.sabi.TestDoubles$AsyncDataConn], file = DataConnManager.java, line = ***, cause = java.lang.ClassCastException: com.github.sttk.sabi.TestDoubles$SyncDataConn cannot be cast to com.github.sttk.sabi.TestDoubles$AsyncDataConn }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}]",
               "SyncDataConn#close 2",
               "SyncDataConn#close 1",
               "SyncDataSrc#close 2",
@@ -241,9 +257,17 @@ public class DataAccTest {
               });
         } catch (Err err) {
           switch (err.getReason()) {
-            case DataHubError.NoDataSrcToCreateDataConn r -> {
-              assertThat(r.name()).isEqualTo("xxx");
-              assertThat(r.typeName()).isEqualTo(SyncDataConn.class.getName());
+            case LogicError.FailToRunLogic r0 -> {
+              assertThat(r0.errors()).hasSize(1);
+              assertThat(r0.errors().get(0).index()).isEqualTo(0);
+              assertThat(r0.errors().get(0).name()).isEqualTo("LogicRunner#txn(logic)");
+              switch (r0.errors().get(0).err().getReason()) {
+                case DataHubError.NoDataSrcToCreateDataConn r -> {
+                  assertThat(r.name()).isEqualTo("xxx");
+                  assertThat(r.typeName()).isEqualTo(SyncDataConn.class.getName());
+                }
+                default -> fail(r0.errors().get(0).err());
+              }
             }
             default -> fail(err);
           }
@@ -268,7 +292,7 @@ public class DataAccTest {
               "SyncDataConn#new 1",
               "SyncDataConn#rollback 1",
               "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataHubError$NoDataSrcToCreateDataConn NoDataSrcToCreateDataConn[name=xxx, typeName=com.github.sttk.sabi.TestDoubles$SyncDataConn], file = DataRun.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}]",
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataHubError$NoDataSrcToCreateDataConn NoDataSrcToCreateDataConn[name=xxx, typeName=com.github.sttk.sabi.TestDoubles$SyncDataConn], file = DataRun.java, line = *** }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}]",
               "SyncDataConn#close 1",
               "SyncDataSrc#close 2",
               "SyncDataSrc#close 1");
@@ -300,9 +324,16 @@ public class DataAccTest {
               });
         } catch (Err err) {
           switch (err.getReason()) {
-            case DataSrcError.FailToCreateDataConn r -> {
-              assertThat(r.name()).isEqualTo("bar");
-              assertThat(r.typeName()).isEqualTo(SyncDataConn.class.getName());
+            case LogicError.FailToRunLogic r0 -> {
+              assertThat(r0.errors().get(0).index()).isEqualTo(0);
+              assertThat(r0.errors().get(0).name()).isEqualTo("LogicRunner#txn(logic)");
+              switch (r0.errors().get(0).err().getReason()) {
+                case DataSrcError.FailToCreateDataConn r -> {
+                  assertThat(r.name()).isEqualTo("bar");
+                  assertThat(r.typeName()).isEqualTo(SyncDataConn.class.getName());
+                }
+                default -> fail(r0.errors().get(0).err());
+              }
             }
             default -> fail(err);
           }
@@ -328,7 +359,7 @@ public class DataAccTest {
               "SyncDataSrc#createDataConn 2 failed",
               "SyncDataConn#rollback 1",
               "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataSrcError$FailToCreateDataConn FailToCreateDataConn[name=bar, typeName=com.github.sttk.sabi.TestDoubles$SyncDataConn], file = DataSrcContainer.java, line = ***, cause = com.github.sttk.errs.Err { reason = java.lang.String XXX, file = TestDoubles.java, line = *** } }} rollback:{State:NoneByRolledBack Err:null}}]",
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataSrcError$FailToCreateDataConn FailToCreateDataConn[name=bar, typeName=com.github.sttk.sabi.TestDoubles$SyncDataConn], file = DataSrcContainer.java, line = ***, cause = com.github.sttk.errs.Err { reason = java.lang.String XXX, file = TestDoubles.java, line = *** } }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}]",
               "SyncDataConn#close 1",
               "SyncDataSrc#close 2",
               "SyncDataSrc#close 1");
