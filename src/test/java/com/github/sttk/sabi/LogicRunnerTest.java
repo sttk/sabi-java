@@ -2260,5 +2260,185 @@ public class LogicRunnerTest {
               "SyncDataConn#close 1 RuntimeException",
               "SyncDataSrc#close 1");
     }
+
+    @Test
+    void testRunButSetupError() {
+      var logger = new ArrayList<String>();
+
+      var runner = new LogicRunner(new DataHub());
+      try (runner) {
+        runner.uses("foo", new SyncDataSrc(1, logger, Fail.None));
+        runner.uses("bar", new SyncDataSrc(2, logger, Fail.SetupError));
+
+        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(2);
+        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
+        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
+        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
+        assertThat(runner.hub.dataRun.fixed).isFalse();
+        assertThat(runner.hub.dataRun.isAbnormal()).isFalse();
+
+        runner.run(data -> {});
+        fail();
+      } catch (Err err) {
+        fail(err);
+      } catch (Error e) {
+        assertThat(e.getMessage()).isEqualTo("setup Error");
+
+        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(0);
+        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
+        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
+        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
+        assertThat(runner.hub.dataRun.fixed).isTrue();
+        assertThat(runner.hub.dataRun.isAbnormal()).isTrue();
+      }
+
+      assertThat(logger)
+          .containsExactly(
+              "SyncDataSrc#new 1",
+              "SyncDataSrc#new 2",
+              "SyncDataSrc#setup 1",
+              "SyncDataSrc#setup 2 Error",
+              "SyncDataSrc#close 2",
+              "SyncDataSrc#close 1");
+    }
+
+    @Test
+    void testRunButSetupRuntimeException() {
+      var logger = new ArrayList<String>();
+
+      var runner = new LogicRunner(new DataHub());
+      try (runner) {
+        runner.uses("foo", new SyncDataSrc(1, logger, Fail.None));
+        runner.uses("bar", new SyncDataSrc(2, logger, Fail.SetupRuntimeException));
+
+        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(2);
+        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
+        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
+        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
+        assertThat(runner.hub.dataRun.fixed).isFalse();
+        assertThat(runner.hub.dataRun.isAbnormal()).isFalse();
+
+        runner.run(data -> {});
+        fail();
+      } catch (Err err) {
+        fail(err);
+      } catch (RuntimeException e) {
+        assertThat(e.getMessage()).isEqualTo("setup RuntimeException");
+
+        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(0);
+        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
+        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
+        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
+        assertThat(runner.hub.dataRun.fixed).isTrue();
+        assertThat(runner.hub.dataRun.isAbnormal()).isTrue();
+      }
+
+      assertThat(logger)
+          .containsExactly(
+              "SyncDataSrc#new 1",
+              "SyncDataSrc#new 2",
+              "SyncDataSrc#setup 1",
+              "SyncDataSrc#setup 2 RuntimeException",
+              "SyncDataSrc#close 2",
+              "SyncDataSrc#close 1");
+    }
+
+    @Test
+    void testTxnButSetupError() {
+      var logger = new ArrayList<String>();
+
+      var runner = new LogicRunner(new DataHub());
+      try (runner) {
+        runner.uses("foo", new SyncDataSrc(1, logger, Fail.None));
+        runner.uses("bar", new SyncDataSrc(2, logger, Fail.SetupError));
+
+        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(2);
+        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
+        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
+        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
+        assertThat(runner.hub.dataRun.fixed).isFalse();
+        assertThat(runner.hub.dataRun.isAbnormal()).isFalse();
+
+        runner.txn(data -> {});
+        fail();
+      } catch (Err err) {
+        fail(err);
+      } catch (Error e) {
+        assertThat(e.getMessage()).isEqualTo("setup Error");
+
+        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(0);
+        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
+        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
+        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
+        assertThat(runner.hub.dataRun.fixed).isTrue();
+        assertThat(runner.hub.dataRun.isAbnormal()).isTrue();
+      }
+
+      assertThat(logger)
+          .containsExactly(
+              "SyncDataSrc#new 1",
+              "SyncDataSrc#new 2",
+              "SyncDataSrc#setup 1",
+              "SyncDataSrc#setup 2 Error",
+              "SyncDataSrc#close 2",
+              "SyncDataSrc#close 1");
+    }
+
+    @Test
+    void testTxnButSetupRuntimeException() {
+      var logger = new ArrayList<String>();
+
+      var runner = new LogicRunner(new DataHub());
+      try (runner) {
+        runner.uses("foo", new SyncDataSrc(1, logger, Fail.None));
+        runner.uses("bar", new SyncDataSrc(2, logger, Fail.SetupRuntimeException));
+
+        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(2);
+        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
+        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
+        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
+        assertThat(runner.hub.dataRun.fixed).isFalse();
+        assertThat(runner.hub.dataRun.isAbnormal()).isFalse();
+
+        runner.txn(data -> {});
+        fail();
+      } catch (Err err) {
+        fail(err);
+      } catch (RuntimeException e) {
+        assertThat(e.getMessage()).isEqualTo("setup RuntimeException");
+
+        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(0);
+        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
+        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
+        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
+        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
+        assertThat(runner.hub.dataRun.fixed).isTrue();
+        assertThat(runner.hub.dataRun.isAbnormal()).isTrue();
+      }
+
+      assertThat(logger)
+          .containsExactly(
+              "SyncDataSrc#new 1",
+              "SyncDataSrc#new 2",
+              "SyncDataSrc#setup 1",
+              "SyncDataSrc#setup 2 RuntimeException",
+              "SyncDataSrc#close 2",
+              "SyncDataSrc#close 1");
+    }
   }
 }
