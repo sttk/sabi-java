@@ -109,7 +109,7 @@ class DataConnManager {
     var errors = ag.join();
 
     if (!errors.isEmpty()) {
-      for (var ee : errors) {
+      for (var ee : errors.reversed()) {
         int idx = ee.index();
         builders.get(idx).cause =
             new TxnFailureCause(TxnFailureCauseState.PreCommitFailure, ee.err());
@@ -166,7 +166,7 @@ class DataConnManager {
     errors = ag.join();
 
     if (!errors.isEmpty()) {
-      for (var ee : errors) {
+      for (var ee : errors.reversed()) {
         int idx = ee.index();
         builders.get(idx).cause = new TxnFailureCause(TxnFailureCauseState.CommitFailure, ee.err());
       }
@@ -218,7 +218,7 @@ class DataConnManager {
     errors = ag.join();
 
     if (!errors.isEmpty()) {
-      for (var ee : errors) {
+      for (var ee : errors.reversed()) {
         int idx = ee.index();
         builders.get(idx).cause =
             new TxnFailureCause(TxnFailureCauseState.PostCommitFailure, ee.err());
@@ -300,7 +300,7 @@ class DataConnManager {
     var errors = ag.join();
 
     if (!errors.isEmpty()) {
-      for (var ee : errors) {
+      for (var ee : errors.reversed()) {
         int idx = ee.index();
         builders.get(idx).rollback =
             new TxnFailureRollback(TxnFailureRollbackState.RollbackFailure, ee.err());
