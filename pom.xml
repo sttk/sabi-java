@@ -6,7 +6,7 @@
 
   <groupId>io.github.sttk</groupId>
   <artifactId>sabi</artifactId>
-  <version>0.10.0</version>
+  <version>0.10.1</version>
   <packaging>jar</packaging>
 
   <name>sabi</name>
@@ -38,12 +38,6 @@
   <properties>
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <!--
-     For changing environment variables in unit tests.
-     This setting is for maven-surefire-plugin but moved here for jacoco.
-     See: https://www.eclemma.org/jacoco/trunk/doc/prepare-agent-mojo.html
-    -->
-    <argLine>--add-opens java.base/java.lang=ALL-UNNAMED</argLine>
   </properties>
 
   <dependencies>
@@ -120,7 +114,7 @@
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
-        <version>0.8.15</version>
+        <version>0.8.16</version>
         <executions>
           <execution>
             <id>default-prepare-agent</id>
@@ -140,7 +134,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
-        <version>3.15.0</version>
+        <version>3.16.0</version>
         <configuration>
           <compilerArgs>
             <arg>-g</arg>
@@ -151,7 +145,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-jar-plugin</artifactId>
-        <version>3.4.2</version>
+        <version>3.5.1</version>
         <configuration>
           <archive>
             <manifestEntries>
@@ -163,12 +157,12 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
-        <version>3.6.0-M1</version>
+        <version>3.6.1</version>
       </plugin>
       <plugin>
         <groupId>com.diffplug.spotless</groupId>
         <artifactId>spotless-maven-plugin</artifactId>
-        <version>3.9.0</version>
+        <version>3.12.0</version>
         <configuration>
           <java>
             <googleJavaFormat/>
@@ -186,7 +180,7 @@
           <plugin>
             <groupId>org.graalvm.buildtools</groupId>
             <artifactId>native-maven-plugin</artifactId>
-            <version>1.1.8</version>
+            <version>1.1.21</version>
             <extensions>true</extensions>
             <executions>
               <execution>
@@ -199,10 +193,6 @@
             </executions>
             <configuration>
               <fallback>false</fallback>
-              <!-- For changing environment variables in unit tests. -->
-              <buildArgs>
-                <buildArg>-J--add-opens=java.base/java.lang=ALL-UNNAMED</buildArg>
-              </buildArgs>
             </configuration>
           </plugin>
         </plugins>
@@ -231,7 +221,7 @@
           <plugin>
             <groupId>org.sonatype.central</groupId>
             <artifactId>central-publishing-maven-plugin</artifactId>
-            <version>0.11.0</version>
+            <version>0.12.0</version>
             <extensions>true</extensions>
             <configuration>
               <publishingServerId>central</publishingServerId>
