@@ -41,34 +41,32 @@ public class LogicRunnerIsolatedTest {
         var ds4 = new SyncDataSrc(4, logger, Fail.None);
         runner.uses("baz", ds4);
 
-        runner.run(
-            (DataAcc data) -> {
-              var conn3 = data.getDataConn("foo", SyncDataConn.class);
-              var conn2 = data.getDataConn("bar", SyncDataConn.class);
-              var conn4 = data.getDataConn("baz", SyncDataConn.class);
-            });
+        runner.run((DataAcc data) -> {
+          var conn3 = data.getDataConn("foo", SyncDataConn.class);
+          var conn2 = data.getDataConn("bar", SyncDataConn.class);
+          var conn4 = data.getDataConn("baz", SyncDataConn.class);
+        });
 
         runner.disuses("foo");
         runner.disuses("bar");
         runner.disuses("baz");
 
-        runner.run(
-            (DataAcc data) -> {
-              var conn3 = data.getDataConn("foo", SyncDataConn.class);
-              var conn2 = data.getDataConn("bar", SyncDataConn.class);
-              try {
-                data.getDataConn("baz", SyncDataConn.class);
-                fail();
-              } catch (Err err) {
-                switch (err.getReason()) {
-                  case DataHubError.NoDataSrcToCreateDataConn r -> {
-                    assertThat(r.name()).isEqualTo("baz");
-                    assertThat(r.typeName()).isEqualTo(SyncDataConn.class.getName());
-                  }
-                  default -> fail(err);
-                }
+        runner.run((DataAcc data) -> {
+          var conn3 = data.getDataConn("foo", SyncDataConn.class);
+          var conn2 = data.getDataConn("bar", SyncDataConn.class);
+          try {
+            data.getDataConn("baz", SyncDataConn.class);
+            fail();
+          } catch (Err err) {
+            switch (err.getReason()) {
+              case DataHubError.NoDataSrcToCreateDataConn r -> {
+                assertThat(r.name()).isEqualTo("baz");
+                assertThat(r.typeName()).isEqualTo(SyncDataConn.class.getName());
               }
-            });
+              default -> fail(err);
+            }
+          }
+        });
       }
     } catch (Exception e) {
       fail(e);

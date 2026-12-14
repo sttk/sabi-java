@@ -33,12 +33,11 @@ public class DataAccTest {
         assertThat(runner.hub.dataRun.fixed).isFalse();
 
         try {
-          runner.txn(
-              (DataHub data) -> {
-                var conn1 = data.getDataConn("foo", SyncDataConn.class);
-                var conn2 = data.getDataConn("bar", AsyncDataConn.class);
-                logger.add("Run the logic");
-              });
+          runner.txn((DataHub data) -> {
+            var conn1 = data.getDataConn("foo", SyncDataConn.class);
+            var conn2 = data.getDataConn("bar", AsyncDataConn.class);
+            logger.add("Run the logic");
+          });
         } catch (Err err) {
           switch (err.getReason()) {
             case LogicError.FailToRunLogic r0 -> {
@@ -107,15 +106,14 @@ public class DataAccTest {
         assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
         assertThat(runner.hub.dataRun.fixed).isFalse();
 
-        runner.txn(
-            (DataHub data) -> {
-              var conn1 = data.getDataConn("foo", SyncDataConn.class);
-              var conn2 = data.getDataConn("bar", SyncDataConn.class);
+        runner.txn((DataHub data) -> {
+          var conn1 = data.getDataConn("foo", SyncDataConn.class);
+          var conn2 = data.getDataConn("bar", SyncDataConn.class);
 
-              var conn11 = data.getDataConn("foo", SyncDataConn.class);
-              var conn22 = data.getDataConn("bar", SyncDataConn.class);
-              logger.add("Run the logic");
-            });
+          var conn11 = data.getDataConn("foo", SyncDataConn.class);
+          var conn22 = data.getDataConn("bar", SyncDataConn.class);
+          logger.add("Run the logic");
+        });
 
         assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).isEmpty();
         assertThat(runner.hub.dataRun.localDataSrcManager.listReady).hasSize(2);
@@ -169,14 +167,13 @@ public class DataAccTest {
         assertThat(runner.hub.dataRun.fixed).isFalse();
 
         try {
-          runner.txn(
-              (DataHub data) -> {
-                var conn1 = data.getDataConn("foo", SyncDataConn.class);
-                var conn2 = data.getDataConn("bar", SyncDataConn.class);
+          runner.txn((DataHub data) -> {
+            var conn1 = data.getDataConn("foo", SyncDataConn.class);
+            var conn2 = data.getDataConn("bar", SyncDataConn.class);
 
-                var conn22 = data.getDataConn("bar", AsyncDataConn.class);
-                logger.add("Run the logic");
-              });
+            var conn22 = data.getDataConn("bar", AsyncDataConn.class);
+            logger.add("Run the logic");
+          });
         } catch (Err err) {
           switch (err.getReason()) {
             case LogicError.FailToRunLogic r0 -> {
@@ -249,12 +246,11 @@ public class DataAccTest {
         assertThat(runner.hub.dataRun.fixed).isFalse();
 
         try {
-          runner.txn(
-              (DataHub data) -> {
-                var conn1 = data.getDataConn("foo", SyncDataConn.class);
-                var conn2 = data.getDataConn("xxx", SyncDataConn.class);
-                logger.add("Run the logic");
-              });
+          runner.txn((DataHub data) -> {
+            var conn1 = data.getDataConn("foo", SyncDataConn.class);
+            var conn2 = data.getDataConn("xxx", SyncDataConn.class);
+            logger.add("Run the logic");
+          });
         } catch (Err err) {
           switch (err.getReason()) {
             case LogicError.FailToRunLogic r0 -> {
@@ -316,12 +312,11 @@ public class DataAccTest {
         assertThat(runner.hub.dataRun.fixed).isFalse();
 
         try {
-          runner.txn(
-              (DataHub data) -> {
-                var conn1 = data.getDataConn("foo", SyncDataConn.class);
-                var conn2 = data.getDataConn("bar", SyncDataConn.class);
-                logger.add("Run the logic");
-              });
+          runner.txn((DataHub data) -> {
+            var conn1 = data.getDataConn("foo", SyncDataConn.class);
+            var conn2 = data.getDataConn("bar", SyncDataConn.class);
+            logger.add("Run the logic");
+          });
         } catch (Err err) {
           switch (err.getReason()) {
             case LogicError.FailToRunLogic r0 -> {

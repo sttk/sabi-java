@@ -24,22 +24,19 @@ public class LogicRunTest {
 
         runner
             .start()
-            .runOrBlock(
-                (DataAcc data) -> {
-                  var conn = data.getDataConn("foo", SyncDataConn.class);
-                  logger.add("execute logic-0");
-                })
-            .run(
-                (DataAcc data) -> {
-                  var conn = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("execute logic-1");
-                })
-            .runForce(
-                (DataAcc data) -> {
-                  var conn1 = data.getDataConn("foo", SyncDataConn.class);
-                  var conn2 = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("execute logic-2");
-                })
+            .runOrBlock((DataAcc data) -> {
+              var conn = data.getDataConn("foo", SyncDataConn.class);
+              logger.add("execute logic-0");
+            })
+            .run((DataAcc data) -> {
+              var conn = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("execute logic-1");
+            })
+            .runForce((DataAcc data) -> {
+              var conn1 = data.getDataConn("foo", SyncDataConn.class);
+              var conn2 = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("execute logic-2");
+            })
             .end();
       } catch (Err err) {
         fail(err);
@@ -74,27 +71,23 @@ public class LogicRunTest {
 
         runner
             .start()
-            .run(
-                (DataAcc data) -> {
-                  var conn = data.getDataConn("foo", SyncDataConn.class);
-                  logger.add("execute logic-0");
-                  throw new Err("logic-0 failed");
-                })
-            .run(
-                (DataAcc data) -> {
-                  var conn = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("execute logic-1");
-                })
-            .runOrBlock(
-                (DataAcc data) -> {
-                  var conn2 = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("execute logic-2");
-                })
-            .runForce(
-                (DataAcc data) -> {
-                  var conn1 = data.getDataConn("foo", SyncDataConn.class);
-                  logger.add("execute logic-3");
-                })
+            .run((DataAcc data) -> {
+              var conn = data.getDataConn("foo", SyncDataConn.class);
+              logger.add("execute logic-0");
+              throw new Err("logic-0 failed");
+            })
+            .run((DataAcc data) -> {
+              var conn = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("execute logic-1");
+            })
+            .runOrBlock((DataAcc data) -> {
+              var conn2 = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("execute logic-2");
+            })
+            .runForce((DataAcc data) -> {
+              var conn1 = data.getDataConn("foo", SyncDataConn.class);
+              logger.add("execute logic-3");
+            })
             .end();
         fail();
       } catch (Err err) {
@@ -134,27 +127,23 @@ public class LogicRunTest {
 
         runner
             .start()
-            .runOrBlock(
-                (DataAcc data) -> {
-                  var conn = data.getDataConn("foo", SyncDataConn.class);
-                  logger.add("execute logic-0");
-                  throw new Err("logic-0 failed");
-                })
-            .run(
-                (DataAcc data) -> {
-                  var conn = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("execute logic-1");
-                })
-            .runForce(
-                (DataAcc data) -> {
-                  var conn2 = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("execute logic-2");
-                })
-            .runOrBlock(
-                (DataAcc data) -> {
-                  var conn1 = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("execute logic-3");
-                })
+            .runOrBlock((DataAcc data) -> {
+              var conn = data.getDataConn("foo", SyncDataConn.class);
+              logger.add("execute logic-0");
+              throw new Err("logic-0 failed");
+            })
+            .run((DataAcc data) -> {
+              var conn = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("execute logic-1");
+            })
+            .runForce((DataAcc data) -> {
+              var conn2 = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("execute logic-2");
+            })
+            .runOrBlock((DataAcc data) -> {
+              var conn1 = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("execute logic-3");
+            })
             .end();
         fail();
       } catch (Err err) {
@@ -193,27 +182,23 @@ public class LogicRunTest {
 
         runner
             .start()
-            .runForce(
-                (DataAcc data) -> {
-                  var conn = data.getDataConn("foo", SyncDataConn.class);
-                  logger.add("execute logic-0");
-                  throw new Err("logic-0 failed");
-                })
-            .run(
-                (DataAcc data) -> {
-                  var conn = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("execute logic-1");
-                })
-            .runForce(
-                (DataAcc data) -> {
-                  var conn2 = data.getDataConn("foo", SyncDataConn.class);
-                  logger.add("execute logic-2");
-                })
-            .runOrBlock(
-                (DataAcc data) -> {
-                  var conn1 = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("execute logic-3");
-                })
+            .runForce((DataAcc data) -> {
+              var conn = data.getDataConn("foo", SyncDataConn.class);
+              logger.add("execute logic-0");
+              throw new Err("logic-0 failed");
+            })
+            .run((DataAcc data) -> {
+              var conn = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("execute logic-1");
+            })
+            .runForce((DataAcc data) -> {
+              var conn2 = data.getDataConn("foo", SyncDataConn.class);
+              logger.add("execute logic-2");
+            })
+            .runOrBlock((DataAcc data) -> {
+              var conn1 = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("execute logic-3");
+            })
             .end();
         fail();
       } catch (Err err) {
@@ -356,13 +341,12 @@ public class LogicRunTest {
 
         runner
             .start()
-            .run(
-                (DataHub data) -> {
-                  var conn1 = data.getDataConn("foo", SyncDataConn.class);
-                  var conn2 = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("Run the logic but Error");
-                  throw new Error("run logic Error");
-                })
+            .run((DataHub data) -> {
+              var conn1 = data.getDataConn("foo", SyncDataConn.class);
+              var conn2 = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("Run the logic but Error");
+              throw new Error("run logic Error");
+            })
             .end();
       } catch (Err err) {
         fail(err);
@@ -413,13 +397,12 @@ public class LogicRunTest {
 
         runner
             .start()
-            .run(
-                (DataHub data) -> {
-                  var conn1 = data.getDataConn("foo", SyncDataConn.class);
-                  var conn2 = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("Run the logic but RuntimeException");
-                  throw new RuntimeException("run logic RuntimeException");
-                })
+            .run((DataHub data) -> {
+              var conn1 = data.getDataConn("foo", SyncDataConn.class);
+              var conn2 = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("Run the logic but RuntimeException");
+              throw new RuntimeException("run logic RuntimeException");
+            })
             .end();
       } catch (Err err) {
         fail(err);
@@ -470,13 +453,12 @@ public class LogicRunTest {
 
         runner
             .start()
-            .runForce(
-                (DataHub data) -> {
-                  var conn1 = data.getDataConn("foo", SyncDataConn.class);
-                  var conn2 = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("Run the logic but Error");
-                  throw new Error("run logic Error");
-                })
+            .runForce((DataHub data) -> {
+              var conn1 = data.getDataConn("foo", SyncDataConn.class);
+              var conn2 = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("Run the logic but Error");
+              throw new Error("run logic Error");
+            })
             .end();
       } catch (Err err) {
         fail(err);
@@ -527,13 +509,12 @@ public class LogicRunTest {
 
         runner
             .start()
-            .runForce(
-                (DataHub data) -> {
-                  var conn1 = data.getDataConn("foo", SyncDataConn.class);
-                  var conn2 = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("Run the logic but RuntimeException");
-                  throw new RuntimeException("run logic RuntimeException");
-                })
+            .runForce((DataHub data) -> {
+              var conn1 = data.getDataConn("foo", SyncDataConn.class);
+              var conn2 = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("Run the logic but RuntimeException");
+              throw new RuntimeException("run logic RuntimeException");
+            })
             .end();
       } catch (Err err) {
         fail(err);
@@ -584,13 +565,12 @@ public class LogicRunTest {
 
         runner
             .start()
-            .runOrBlock(
-                (DataHub data) -> {
-                  var conn1 = data.getDataConn("foo", SyncDataConn.class);
-                  var conn2 = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("Run the logic but Error");
-                  throw new Error("run logic Error");
-                })
+            .runOrBlock((DataHub data) -> {
+              var conn1 = data.getDataConn("foo", SyncDataConn.class);
+              var conn2 = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("Run the logic but Error");
+              throw new Error("run logic Error");
+            })
             .end();
       } catch (Err err) {
         fail(err);
@@ -641,13 +621,12 @@ public class LogicRunTest {
 
         runner
             .start()
-            .runOrBlock(
-                (DataHub data) -> {
-                  var conn1 = data.getDataConn("foo", SyncDataConn.class);
-                  var conn2 = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("Run the logic but RuntimeException");
-                  throw new RuntimeException("run logic RuntimeException");
-                })
+            .runOrBlock((DataHub data) -> {
+              var conn1 = data.getDataConn("foo", SyncDataConn.class);
+              var conn2 = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("Run the logic but RuntimeException");
+              throw new RuntimeException("run logic RuntimeException");
+            })
             .end();
       } catch (Err err) {
         fail(err);
@@ -698,12 +677,11 @@ public class LogicRunTest {
 
         runner
             .start()
-            .run(
-                (DataHub data) -> {
-                  var conn1 = data.getDataConn("foo", SyncDataConn.class);
-                  var conn2 = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("Run the logic");
-                })
+            .run((DataHub data) -> {
+              var conn1 = data.getDataConn("foo", SyncDataConn.class);
+              var conn2 = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("Run the logic");
+            })
             .end();
       } catch (Err err) {
         fail(err);
@@ -754,12 +732,11 @@ public class LogicRunTest {
 
         runner
             .start()
-            .run(
-                (DataHub data) -> {
-                  var conn1 = data.getDataConn("foo", SyncDataConn.class);
-                  var conn2 = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("Run the logic");
-                })
+            .run((DataHub data) -> {
+              var conn1 = data.getDataConn("foo", SyncDataConn.class);
+              var conn2 = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("Run the logic");
+            })
             .end();
       } catch (Err err) {
         fail(err);
@@ -810,13 +787,12 @@ public class LogicRunTest {
 
         runner
             .start()
-            .run(
-                (DataHub data) -> {
-                  var conn1 = data.getDataConn("foo", SyncDataConn.class);
-                  var conn2 = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("Run the logic and failed");
-                  throw new Err("logic fail");
-                })
+            .run((DataHub data) -> {
+              var conn1 = data.getDataConn("foo", SyncDataConn.class);
+              var conn2 = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("Run the logic and failed");
+              throw new Err("logic fail");
+            })
             .end();
       } catch (Err err) {
         fail(err);
@@ -867,13 +843,12 @@ public class LogicRunTest {
 
         runner
             .start()
-            .run(
-                (DataHub data) -> {
-                  var conn1 = data.getDataConn("foo", SyncDataConn.class);
-                  var conn2 = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("Run the logic but failed");
-                  throw new Err("logic fail");
-                })
+            .run((DataHub data) -> {
+              var conn1 = data.getDataConn("foo", SyncDataConn.class);
+              var conn2 = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("Run the logic but failed");
+              throw new Err("logic fail");
+            })
             .end();
       } catch (Err err) {
         fail(err);
@@ -919,12 +894,11 @@ public class LogicRunTest {
 
         runner
             .start()
-            .run(
-                (DataAcc data) -> {
-                  var conn1 = data.getDataConn("foo", SyncDataConn.class);
-                  var conn2 = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("run logic");
-                });
+            .run((DataAcc data) -> {
+              var conn1 = data.getDataConn("foo", SyncDataConn.class);
+              var conn2 = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("run logic");
+            });
       } catch (Error e) {
         assertThat(e.getMessage()).isEqualTo("close Error");
       }
@@ -960,12 +934,11 @@ public class LogicRunTest {
 
         runner
             .start()
-            .run(
-                (DataAcc data) -> {
-                  var conn1 = data.getDataConn("foo", SyncDataConn.class);
-                  var conn2 = data.getDataConn("bar", SyncDataConn.class);
-                  logger.add("run logic");
-                });
+            .run((DataAcc data) -> {
+              var conn1 = data.getDataConn("foo", SyncDataConn.class);
+              var conn2 = data.getDataConn("bar", SyncDataConn.class);
+              logger.add("run logic");
+            });
       } catch (RuntimeException e) {
         assertThat(e.getMessage()).isEqualTo("close ds RuntimeException");
       }

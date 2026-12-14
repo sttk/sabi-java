@@ -45,18 +45,16 @@ public final class AsyncGroup {
     var ve = new VthEntry(index, name);
     ve.thread =
         Thread.ofVirtual()
-            .uncaughtExceptionHandler(
-                (t, e) -> {
-                  ve.thrown = e;
-                })
-            .start(
-                () -> {
-                  try {
-                    task.execute();
-                  } catch (Err err) {
-                    addErr(index, name, err);
-                  }
-                });
+            .uncaughtExceptionHandler((t, e) -> {
+              ve.thrown = e;
+            })
+            .start(() -> {
+              try {
+                task.execute();
+              } catch (Err err) {
+                addErr(index, name, err);
+              }
+            });
 
     if (this.vthLast == null) {
       this.vthHead = ve;

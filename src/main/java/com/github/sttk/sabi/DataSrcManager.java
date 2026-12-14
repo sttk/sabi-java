@@ -42,23 +42,22 @@ class DataSrcManager {
   void remove(String name) {
     final Throwable[] firstThrowable = new Throwable[] {null};
 
-    this.listReady.removeIf(
-        cont -> {
-          if (Objects.equals(cont.name, name)) {
-            try {
-              cont.ds.close();
-            } catch (Throwable t) {
-              if (firstThrowable[0] == null) {
-                firstThrowable[0] = t;
-              } else {
-                firstThrowable[0].addSuppressed(t);
-              }
-            }
-            return true;
+    this.listReady.removeIf(cont -> {
+      if (Objects.equals(cont.name, name)) {
+        try {
+          cont.ds.close();
+        } catch (Throwable t) {
+          if (firstThrowable[0] == null) {
+            firstThrowable[0] = t;
           } else {
-            return false;
+            firstThrowable[0].addSuppressed(t);
           }
-        });
+        }
+        return true;
+      } else {
+        return false;
+      }
+    });
 
     this.listUnready.removeIf(cont -> (cont == null || Objects.equals(cont.name, name)));
 
