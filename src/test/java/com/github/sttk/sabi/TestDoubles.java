@@ -172,54 +172,51 @@ class TestDoubles {
 
     @Override
     public void commit(AsyncGroup ag) throws Err {
-      ag.add(
-          () -> {
-            try {
-              Thread.sleep(200);
-            } catch (Exception e) {
-            }
-            if (this.fail == Fail.Commit) {
-              this.logger.add(String.format("AsyncDataConn#commit %d failed", this.id));
-              throw new Err("YYY");
-            }
-            this.committed = true;
-            this.logger.add(String.format("AsyncDataConn#commit %d", this.id));
-          });
+      ag.add(() -> {
+        try {
+          Thread.sleep(200);
+        } catch (Exception e) {
+        }
+        if (this.fail == Fail.Commit) {
+          this.logger.add(String.format("AsyncDataConn#commit %d failed", this.id));
+          throw new Err("YYY");
+        }
+        this.committed = true;
+        this.logger.add(String.format("AsyncDataConn#commit %d", this.id));
+      });
     }
 
     @Override
     public void preCommit(AsyncGroup ag) throws Err {
-      ag.add(
-          () -> {
-            try {
-              Thread.sleep(200);
-            } catch (Exception e) {
-            }
-            if (this.fail == Fail.PreCommit) {
-              this.logger.add(String.format("AsyncDataConn#preCommit %d failed", this.id));
-              throw new Err("yyy");
-            }
-            this.logger.add(String.format("AsyncDataConn#preCommit %d", this.id));
-            if (this.fail == Fail.PreCommitBecomeCommitted) {
-              this.committed = true;
-            }
-          });
+      ag.add(() -> {
+        try {
+          Thread.sleep(200);
+        } catch (Exception e) {
+        }
+        if (this.fail == Fail.PreCommit) {
+          this.logger.add(String.format("AsyncDataConn#preCommit %d failed", this.id));
+          throw new Err("yyy");
+        }
+        this.logger.add(String.format("AsyncDataConn#preCommit %d", this.id));
+        if (this.fail == Fail.PreCommitBecomeCommitted) {
+          this.committed = true;
+        }
+      });
     }
 
     @Override
     public void postCommit(AsyncGroup ag) throws Err {
-      ag.add(
-          () -> {
-            try {
-              Thread.sleep(200);
-            } catch (Exception e) {
-            }
-            if (this.fail == Fail.PostCommit) {
-              this.logger.add(String.format("AsyncDataConn#postCommit %d failed", this.id));
-              throw new Err("!!!");
-            }
-            this.logger.add(String.format("AsyncDataConn#postCommit %d", this.id));
-          });
+      ag.add(() -> {
+        try {
+          Thread.sleep(200);
+        } catch (Exception e) {
+        }
+        if (this.fail == Fail.PostCommit) {
+          this.logger.add(String.format("AsyncDataConn#postCommit %d failed", this.id));
+          throw new Err("!!!");
+        }
+        this.logger.add(String.format("AsyncDataConn#postCommit %d", this.id));
+      });
     }
 
     @Override
@@ -229,31 +226,29 @@ class TestDoubles {
 
     @Override
     public void rollback(AsyncGroup ag) throws Err {
-      ag.add(
-          () -> {
-            try {
-              Thread.sleep(200);
-            } catch (Exception e) {
-            }
-            if (this.fail == Fail.Rollback) {
-              this.logger.add(String.format("AsyncDataConn#rollback %d failed", this.id));
-              throw new Err("yyy");
-            }
-            this.logger.add(String.format("AsyncDataConn#rollback %d", this.id));
-          });
+      ag.add(() -> {
+        try {
+          Thread.sleep(200);
+        } catch (Exception e) {
+        }
+        if (this.fail == Fail.Rollback) {
+          this.logger.add(String.format("AsyncDataConn#rollback %d failed", this.id));
+          throw new Err("yyy");
+        }
+        this.logger.add(String.format("AsyncDataConn#rollback %d", this.id));
+      });
     }
 
     @Override
     public void onTxnFailure(AsyncGroup ag, List<TxnFailureReport> reports) {
-      ag.add(
-          () -> {
-            try {
-              Thread.sleep(200);
-            } catch (Exception e) {
-            }
-            this.logger.add(String.format("AsyncDataConn#onTxnFailure %d", this.id));
-            this.logger.add(String.format("TxnFailureReports=%s", reports.toString()));
-          });
+      ag.add(() -> {
+        try {
+          Thread.sleep(200);
+        } catch (Exception e) {
+        }
+        this.logger.add(String.format("AsyncDataConn#onTxnFailure %d", this.id));
+        this.logger.add(String.format("TxnFailureReports=%s", reports.toString()));
+      });
     }
 
     @Override
@@ -376,17 +371,16 @@ class TestDoubles {
 
     @Override
     public void setup(AsyncGroup ag) throws Err {
-      ag.add(
-          () -> {
-            if (this.fail == Fail.Setup) {
-              this.logger.add(String.format("AsyncDataSrc#setup %d failed", this.id));
-              throw new Err("XXX");
-            } else if (this.fail == Fail.SetupError) {
-              this.logger.add(String.format("AsyncDataSrc#setup %d Error", this.id));
-              throw new Error("setup Error");
-            }
-            this.logger.add(String.format("AsyncDataSrc#setup %d", this.id));
-          });
+      ag.add(() -> {
+        if (this.fail == Fail.Setup) {
+          this.logger.add(String.format("AsyncDataSrc#setup %d failed", this.id));
+          throw new Err("XXX");
+        } else if (this.fail == Fail.SetupError) {
+          this.logger.add(String.format("AsyncDataSrc#setup %d Error", this.id));
+          throw new Error("setup Error");
+        }
+        this.logger.add(String.format("AsyncDataSrc#setup %d", this.id));
+      });
     }
 
     @Override

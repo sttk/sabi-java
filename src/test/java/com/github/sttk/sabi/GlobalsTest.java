@@ -386,11 +386,10 @@ public class GlobalsTest {
       try (var runner = new LogicRunner(new DataHub())) {
         runner.uses("ds3", new SyncDataSrc(3, logger, Fail.None));
         runner.uses("ds4", new SyncDataSrc(4, logger, Fail.None));
-        runner.run(
-            (DataAcc data) -> {
-              var conn1 = data.getDataConn("ds1", SyncDataConn.class);
-              var conn3 = data.getDataConn("ds3", SyncDataConn.class);
-            });
+        runner.run((DataAcc data) -> {
+          var conn1 = data.getDataConn("ds1", SyncDataConn.class);
+          var conn3 = data.getDataConn("ds3", SyncDataConn.class);
+        });
       } catch (Exception e) {
         fail(e);
       }
@@ -398,22 +397,21 @@ public class GlobalsTest {
       try (var runner = new LogicRunner(new DataHub())) {
         runner.uses("ds5", new SyncDataSrc(5, logger, Fail.None));
         runner.uses("ds6", new SyncDataSrc(6, logger, Fail.None));
-        runner.run(
-            (DataAcc data) -> {
-              var conn1 = data.getDataConn("ds1", SyncDataConn.class);
-              var conn2 = data.getDataConn("ds2", SyncDataConn.class);
-              var conn5 = data.getDataConn("ds5", SyncDataConn.class);
-              try {
-                var conn3 = data.getDataConn("ds3", SyncDataConn.class);
-              } catch (Err e) {
-                System.out.println(e);
-              }
-              try {
-                var conn4 = data.getDataConn("ds4", SyncDataConn.class);
-              } catch (Err e) {
-                System.out.println(e);
-              }
-            });
+        runner.run((DataAcc data) -> {
+          var conn1 = data.getDataConn("ds1", SyncDataConn.class);
+          var conn2 = data.getDataConn("ds2", SyncDataConn.class);
+          var conn5 = data.getDataConn("ds5", SyncDataConn.class);
+          try {
+            var conn3 = data.getDataConn("ds3", SyncDataConn.class);
+          } catch (Err e) {
+            System.out.println(e);
+          }
+          try {
+            var conn4 = data.getDataConn("ds4", SyncDataConn.class);
+          } catch (Err e) {
+            System.out.println(e);
+          }
+        });
       } catch (Exception e) {
         fail(e);
       }
