@@ -97,11 +97,11 @@ class DataConnManager {
         ag.addErr(ag.index, ag.name, err);
         break;
       } catch (RuntimeException e) {
-        ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.RuntimeExceptionOccurred(), e));
+        ag.addErr(ag.index, ag.name, new Err(new DataConnError.RuntimeExceptionOccurred(), e));
         firstThrowable = e;
         break;
       } catch (Throwable t) {
-        ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.ErrorOccurred(), t));
+        ag.addErr(ag.index, ag.name, new Err(new DataConnError.ErrorOccurred(), t));
         firstThrowable = t;
         break;
       }
@@ -138,11 +138,11 @@ class DataConnManager {
       try {
         committed = cont.conn.isCommitted();
       } catch (RuntimeException e) {
-        ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.RuntimeExceptionOccurred(), e));
+        ag.addErr(ag.index, ag.name, new Err(new DataConnError.RuntimeExceptionOccurred(), e));
         firstThrowable = e;
         break;
       } catch (Throwable t) {
-        ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.ErrorOccurred(), t));
+        ag.addErr(ag.index, ag.name, new Err(new DataConnError.ErrorOccurred(), t));
         firstThrowable = t;
         break;
       }
@@ -153,11 +153,11 @@ class DataConnManager {
           ag.addErr(ag.index, ag.name, err);
           break;
         } catch (RuntimeException e) {
-          ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.RuntimeExceptionOccurred(), e));
+          ag.addErr(ag.index, ag.name, new Err(new DataConnError.RuntimeExceptionOccurred(), e));
           firstThrowable = e;
           break;
         } catch (Throwable t) {
-          ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.ErrorOccurred(), t));
+          ag.addErr(ag.index, ag.name, new Err(new DataConnError.ErrorOccurred(), t));
           firstThrowable = t;
           break;
         }
@@ -198,7 +198,7 @@ class DataConnManager {
         ag.addErr(ag.index, ag.name, err);
         // don't break
       } catch (RuntimeException e) {
-        ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.RuntimeExceptionOccurred(), e));
+        ag.addErr(ag.index, ag.name, new Err(new DataConnError.RuntimeExceptionOccurred(), e));
         if (firstThrowable == null) {
           firstThrowable = e;
         } else {
@@ -206,7 +206,7 @@ class DataConnManager {
         }
         // don't break
       } catch (Throwable t) {
-        ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.ErrorOccurred(), t));
+        ag.addErr(ag.index, ag.name, new Err(new DataConnError.ErrorOccurred(), t));
         if (firstThrowable == null) {
           firstThrowable = t;
         } else {
@@ -251,14 +251,14 @@ class DataConnManager {
       try {
         committed = cont.conn.isCommitted();
       } catch (RuntimeException e) {
-        ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.RuntimeExceptionOccurred(), e));
+        ag.addErr(ag.index, ag.name, new Err(new DataConnError.RuntimeExceptionOccurred(), e));
         if (firstThrowable == null) {
           firstThrowable = e;
         } else {
           firstThrowable.addSuppressed(e);
         }
       } catch (Throwable t) {
-        ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.ErrorOccurred(), t));
+        ag.addErr(ag.index, ag.name, new Err(new DataConnError.ErrorOccurred(), t));
         if (firstThrowable == null) {
           firstThrowable = t;
         } else {
@@ -282,14 +282,14 @@ class DataConnManager {
       } catch (Err err) {
         ag.addErr(ag.index, ag.name, err);
       } catch (RuntimeException e) {
-        ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.RuntimeExceptionOccurred(), e));
+        ag.addErr(ag.index, ag.name, new Err(new DataConnError.RuntimeExceptionOccurred(), e));
         if (firstThrowable == null) {
           firstThrowable = e;
         } else {
           firstThrowable.addSuppressed(e);
         }
       } catch (Throwable t) {
-        ag.addErr(ag.index, ag.name, new Err(new AsyncGroupError.ErrorOccurred(), t));
+        ag.addErr(ag.index, ag.name, new Err(new DataConnError.ErrorOccurred(), t));
         if (firstThrowable == null) {
           firstThrowable = t;
         } else {
