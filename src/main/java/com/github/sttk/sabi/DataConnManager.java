@@ -248,17 +248,22 @@ class DataConnManager {
       ag.index = iRep;
       iRep++;
       boolean committed = false;
+      Err isCommittedErr = null;
       try {
         committed = cont.conn.isCommitted();
       } catch (RuntimeException e) {
-        ag.addErr(ag.index, ag.name, new Err(new DataConnError.RuntimeExceptionOccurred(), e));
+        // Holds separately to prevent the reported status from being set to RollbackFailure
+        // when rollback succeeds after a panic in isCommitted.
+        isCommittedErr = new Err(new DataConnError.RuntimeExceptionOccurred(), e);
         if (firstThrowable == null) {
           firstThrowable = e;
         } else {
           firstThrowable.addSuppressed(e);
         }
       } catch (Throwable t) {
-        ag.addErr(ag.index, ag.name, new Err(new DataConnError.ErrorOccurred(), t));
+        // Holds separately to prevent the reported status from being set to RollbackFailure
+        // when rollback succeeds after a panic in isCommitted.
+        isCommittedErr = new Err(new DataConnError.ErrorOccurred(), t);
         if (firstThrowable == null) {
           firstThrowable = t;
         } else {
@@ -277,8 +282,10 @@ class DataConnManager {
       }
       try {
         cont.conn.rollback(ag);
+        // If `rollback` succeeds after a panic in `isCommitted`, only indicate that an error
+        // occurred.
         builders.get(ag.index).rollback =
-            new TxnFailureRollback(TxnFailureRollbackState.NoneByRolledBack, null);
+            new TxnFailureRollback(TxnFailureRollbackState.NoneByRolledBack, isCommittedErr);
       } catch (Err err) {
         ag.addErr(ag.index, ag.name, err);
       } catch (RuntimeException e) {
