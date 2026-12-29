@@ -16,7 +16,7 @@ jobs:
       - name: Set up JDK
         uses: actions/setup-java@v5
         with:
-          distribution: 'temurin'
+          distribution: oracle-openjdk
           java-version: 25
 
       - name: Build with Maven
@@ -26,7 +26,7 @@ jobs:
         uses: actions/setup-java@v5
         with:
           java-version: 25
-          distribution: 'temurin'
+          distribution: oracle-openjdk
           server-id: central
           server-username: MAVEN_USERNAME
           server-password: MAVEN_PASSWORD
