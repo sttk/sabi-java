@@ -26,7 +26,7 @@ public final class TxnFailureRollback {
    * @param state the transaction failure rollback state
    * @param err the error associated with the rollback failure, or {@code null}
    */
-  public TxnFailureRollback(TxnFailureRollbackState state, Err err) {
+  TxnFailureRollback(TxnFailureRollbackState state, Err err) {
     this.state = state;
     this.err = err;
   }
@@ -36,6 +36,7 @@ public final class TxnFailureRollback {
    *
    * @return a formatted string containing the rollback state and error details
    */
+  @Override
   public String toString() {
     var buf = new StringBuilder("{");
     buf.append("State:").append(this.state);
