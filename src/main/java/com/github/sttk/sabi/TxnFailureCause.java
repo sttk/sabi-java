@@ -27,7 +27,7 @@ public final class TxnFailureCause {
    * @param state the transaction failure cause state
    * @param err the error associated with the failure, or {@code null}
    */
-  public TxnFailureCause(TxnFailureCauseState state, Err err) {
+  TxnFailureCause(TxnFailureCauseState state, Err err) {
     this.state = state;
     this.err = err;
   }
@@ -37,6 +37,7 @@ public final class TxnFailureCause {
    *
    * @return a formatted string containing the state and error details
    */
+  @Override
   public String toString() {
     var buf = new StringBuilder("{");
     buf.append("State:").append(this.state);

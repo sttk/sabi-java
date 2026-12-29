@@ -37,7 +37,7 @@ public final class TxnFailureReport {
    * @param cause the transaction failure cause
    * @param rollback the rollback outcome
    */
-  public TxnFailureReport(
+  TxnFailureReport(
       String name, String type, TxnFailureCause cause, TxnFailureRollback rollback) {
     this.dataConnName = name;
     this.dataConnType = type;
@@ -50,6 +50,7 @@ public final class TxnFailureReport {
    *
    * @return a formatted string containing connection details, cause, and rollback outcome
    */
+  @Override
   public String toString() {
     var buf = new StringBuilder("{");
     buf.append("dataConnName:").append(this.dataConnName);
