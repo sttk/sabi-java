@@ -275,7 +275,7 @@ class DataSrcManager {
     }
 
     if (errors.isEmpty()) {
-      this.listReady.ensureCapacity(numUnready);
+      this.listReady.ensureCapacity(listReady.size() + numUnready);
       for (Integer listIndex : orderedIndexes) {
         if (listIndex == null) {
           continue;
