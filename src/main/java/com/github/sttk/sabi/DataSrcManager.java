@@ -129,16 +129,18 @@ class DataSrcManager {
       return Collections.emptyList();
     }
 
-    Throwable firstThrowable = null;
-    var ag = new AsyncGroup();
-
     var dedupSet = new HashSet<String>();
     for (var cont : this.listReady) {
       dedupSet.add(cont.name);
     }
 
+    int nDone = 0;
+    Throwable firstThrowable = null;
+    var ag = new AsyncGroup();
+
     try {
       for (int i = 0, n = this.listUnready.size(); i < n; i++) {
+        nDone = i + 1;
         var cont = this.listUnready.get(i);
         if (cont == null) continue;
         if (!dedupSet.add(cont.name)) {
@@ -158,7 +160,6 @@ class DataSrcManager {
       firstThrowable = t;
     }
 
-    int nDone = ag.index + 1;
     var errors = ag.join();
 
     if (firstThrowable != null) {
