@@ -65,7 +65,7 @@ public final class Globals {
    * @return an {@link AutoCloseable} that closes all global data sources when closed
    * @throws Err if setting up any global data source fails
    */
-  public static AutoCloseable setup() throws Err {
+  public static AutoShutdown setup() throws Err {
     if (DATA_SRCS_FIXED.compareAndSet(false, true)) {
       var errors = DATA_SRC_MANAGER.setup();
       if (!errors.isEmpty()) {
@@ -94,7 +94,7 @@ public final class Globals {
    * @throws Err if setting up any global data source fails
    * @throws NullPointerException if {@code names} or any of its elements is {@code null}
    */
-  public static AutoCloseable setupWithOrder(String... names) throws Err {
+  public static AutoShutdown setupWithOrder(String... names) throws Err {
     if (DATA_SRCS_FIXED.compareAndSet(false, true)) {
       var errors = DATA_SRC_MANAGER.setupWithOrder(List.of(names));
       if (!errors.isEmpty()) {
@@ -105,9 +105,11 @@ public final class Globals {
     return new AutoShutdown();
   }
 
-  static class AutoShutdown implements AutoCloseable {
+  public static class AutoShutdown implements AutoCloseable {
+    private AutoShutdown() {}
+
     @Override
-    public void close() throws Exception {
+    public void close() {
       DATA_SRC_MANAGER.close();
     }
   }
