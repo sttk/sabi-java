@@ -191,7 +191,7 @@ public class TxnFailureReportTest {
       assertThat(report.cause.state).isEqualTo(TxnFailureCauseState.LogicFailure);
       assertThat(report.rollback.state).isEqualTo(TxnFailureRollbackState.NoneByNotRolledBack);
       assertThat(report.recoveryForCommit())
-          .isEqualTo(TxnFailureRecovery.InvestigateBecauseImpossible);
+          .isEqualTo(TxnFailureRecovery.ResolveCauseAndInconsistency);
 
       builder.rollback = new TxnFailureRollback(TxnFailureRollbackState.NoneByRolledBack, null);
       report = builder.build();
@@ -215,7 +215,7 @@ public class TxnFailureReportTest {
       assertThat(report.cause.state).isEqualTo(TxnFailureCauseState.PreCommitFailure);
       assertThat(report.rollback.state).isEqualTo(TxnFailureRollbackState.NoneByNotRolledBack);
       assertThat(report.recoveryForCommit())
-          .isEqualTo(TxnFailureRecovery.InvestigateBecauseImpossible);
+          .isEqualTo(TxnFailureRecovery.ResolveCauseAndInconsistency);
 
       builder.rollback = new TxnFailureRollback(TxnFailureRollbackState.NoneByRolledBack, null);
       report = builder.build();
@@ -239,7 +239,7 @@ public class TxnFailureReportTest {
       assertThat(report.cause.state).isEqualTo(TxnFailureCauseState.CommitFailure);
       assertThat(report.rollback.state).isEqualTo(TxnFailureRollbackState.NoneByNotRolledBack);
       assertThat(report.recoveryForCommit())
-          .isEqualTo(TxnFailureRecovery.InvestigateBecauseImpossible);
+          .isEqualTo(TxnFailureRecovery.ResolveCauseAndInconsistency);
 
       builder.rollback = new TxnFailureRollback(TxnFailureRollbackState.NoneByRolledBack, null);
       report = builder.build();
@@ -340,7 +340,7 @@ public class TxnFailureReportTest {
       assertThat(report.cause.state).isEqualTo(TxnFailureCauseState.LogicFailure);
       assertThat(report.rollback.state).isEqualTo(TxnFailureRollbackState.NoneByNotRolledBack);
       assertThat(report.recoveryForRollback())
-          .isEqualTo(TxnFailureRecovery.InvestigateBecauseImpossible);
+          .isEqualTo(TxnFailureRecovery.ResolveCauseAndInconsistency);
 
       builder.rollback = new TxnFailureRollback(TxnFailureRollbackState.NoneByRolledBack, null);
       report = builder.build();
@@ -363,7 +363,7 @@ public class TxnFailureReportTest {
       assertThat(report.cause.state).isEqualTo(TxnFailureCauseState.PreCommitFailure);
       assertThat(report.rollback.state).isEqualTo(TxnFailureRollbackState.NoneByNotRolledBack);
       assertThat(report.recoveryForRollback())
-          .isEqualTo(TxnFailureRecovery.InvestigateBecauseImpossible);
+          .isEqualTo(TxnFailureRecovery.ResolveCauseAndInconsistency);
 
       builder.rollback = new TxnFailureRollback(TxnFailureRollbackState.NoneByRolledBack, null);
       report = builder.build();
@@ -386,7 +386,7 @@ public class TxnFailureReportTest {
       assertThat(report.cause.state).isEqualTo(TxnFailureCauseState.CommitFailure);
       assertThat(report.rollback.state).isEqualTo(TxnFailureRollbackState.NoneByNotRolledBack);
       assertThat(report.recoveryForRollback())
-          .isEqualTo(TxnFailureRecovery.InvestigateBecauseImpossible);
+          .isEqualTo(TxnFailureRecovery.ResolveCauseAndInconsistency);
 
       builder.rollback = new TxnFailureRollback(TxnFailureRollbackState.NoneByRolledBack, null);
       report = builder.build();

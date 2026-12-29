@@ -37,8 +37,7 @@ public final class TxnFailureReport {
    * @param cause the transaction failure cause
    * @param rollback the rollback outcome
    */
-  TxnFailureReport(
-      String name, String type, TxnFailureCause cause, TxnFailureRollback rollback) {
+  TxnFailureReport(String name, String type, TxnFailureCause cause, TxnFailureRollback rollback) {
     this.dataConnName = name;
     this.dataConnType = type;
     this.cause = cause;
@@ -107,6 +106,8 @@ public final class TxnFailureReport {
       case PreCommitFailure:
       case CommitFailure:
         switch (this.rollback.state) {
+          case NoneByNotRolledBack:
+            return TxnFailureRecovery.ResolveCauseAndInconsistency;
           case NoneByRolledBack:
             return TxnFailureRecovery.ResolveCauseThenRerunLogicAndCommit;
           case RollbackFailure:
@@ -149,6 +150,8 @@ public final class TxnFailureReport {
       case PreCommitFailure:
       case CommitFailure:
         switch (this.rollback.state) {
+          case NoneByNotRolledBack:
+            return TxnFailureRecovery.ResolveCauseAndInconsistency;
           case NoneByRolledBack:
             return TxnFailureRecovery.NoActionRequired;
           case RollbackFailure:
