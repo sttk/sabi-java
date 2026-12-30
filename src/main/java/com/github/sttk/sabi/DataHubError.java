@@ -43,6 +43,12 @@ public sealed interface DataHubError {
   record GettingDataConnIsNotAllowedOutsideLogicExecution(String name) implements DataHubError {}
 
   /**
+   * Indicates that a new logic execution was requested before the previous one finished (e.g., End
+   * or EndTxn has not been called).
+   */
+  record LogicExecutionAlreadyInProgress() implements DataHubError {}
+
+  /**
    * Indicates that the {@link DataHub} is in an abnormal state after an unhandled {@link
    * RuntimeException} or {@link Error} caused an abnormal termination.
    */

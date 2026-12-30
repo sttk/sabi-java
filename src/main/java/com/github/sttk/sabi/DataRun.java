@@ -95,6 +95,9 @@ final class DataRun {
   }
 
   void begin() throws Err {
+    if (this.fixed) {
+      throw new Err(new DataHubError.LogicExecutionAlreadyInProgress());
+    }
     this.fixed = true;
 
     var errors = this.localDataSrcManager.setup();

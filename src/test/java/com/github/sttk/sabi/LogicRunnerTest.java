@@ -365,6 +365,58 @@ public class LogicRunnerTest {
     }
 
     @Test
+    void testRunButFailBecauseAnotherLogicExecutionWasStarted() {
+      var logger = new ArrayList<String>();
+
+      try (var runner = new LogicRunner(new DataHub())) {
+        runner.uses("foo", new SyncDataSrc(1, logger, Fail.None));
+        runner.uses("bar", new SyncDataSrc(2, logger, Fail.None));
+        runner.uses("baz", new SyncDataSrc(3, logger, Fail.None));
+
+        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(3);
+        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).hasSize(0);
+        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
+        assertThat(runner.hub.dataRun.dataSrcMap).hasSize(0);
+        assertThat(runner.hub.dataRun.dataConnManager.list).hasSize(0);
+        assertThat(runner.hub.dataRun.dataConnManager.indexMap).hasSize(0);
+        assertThat(runner.hub.dataRun.fixed).isFalse();
+
+        var run = runner.start();
+
+        try {
+          runner.run((DataAcc da) -> {
+            logger.add("Run the logic");
+          });
+        } catch (Err err) {
+          switch (err.getReason()) {
+            case DataHubError.LogicExecutionAlreadyInProgress r -> {}
+            default -> fail(err);
+          }
+        }
+
+        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(0);
+        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).hasSize(3);
+        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
+        assertThat(runner.hub.dataRun.dataSrcMap).hasSize(3);
+        assertThat(runner.hub.dataRun.dataConnManager.list).hasSize(0);
+        assertThat(runner.hub.dataRun.dataConnManager.indexMap).hasSize(0);
+        assertThat(runner.hub.dataRun.fixed).isTrue();
+      }
+
+      assertThat(logger)
+          .containsExactly(
+              "SyncDataSrc#new 1",
+              "SyncDataSrc#new 2",
+              "SyncDataSrc#new 3",
+              "SyncDataSrc#setup 1",
+              "SyncDataSrc#setup 2",
+              "SyncDataSrc#setup 3",
+              "SyncDataSrc#close 3",
+              "SyncDataSrc#close 2",
+              "SyncDataSrc#close 1");
+    }
+
+    @Test
     void testRunButFailedToRunLogic() {
       var logger = new ArrayList<String>();
 
@@ -612,6 +664,64 @@ public class LogicRunnerTest {
               "SyncDataSrc#new 3",
               "SyncDataSrc#setup 1",
               "SyncDataSrc#setup 2 failed",
+              "SyncDataSrc#close 2",
+              "SyncDataSrc#close 1");
+    }
+
+    @Test
+    void testTxnButFailBecauseAnotherLogicExecutionWasStarted() {
+      var logger = new ArrayList<String>();
+
+      try (var runner = new LogicRunner(new DataHub())) {
+        runner.uses("foo", new SyncDataSrc(1, logger, Fail.None));
+        runner.uses("bar", new SyncDataSrc(2, logger, Fail.None));
+        runner.uses("baz", new SyncDataSrc(3, logger, Fail.None));
+
+        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(3);
+        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).hasSize(0);
+        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
+        assertThat(runner.hub.dataRun.dataSrcMap).hasSize(0);
+        assertThat(runner.hub.dataRun.dataConnManager.list).hasSize(0);
+        assertThat(runner.hub.dataRun.dataConnManager.indexMap).hasSize(0);
+        assertThat(runner.hub.dataRun.fixed).isFalse();
+
+        var run = runner.beginTxn();
+
+        try {
+          runner.txn((DataAcc da) -> {
+            var conn1 = da.getDataConn("foo", SyncDataConn.class);
+            assertThat(conn1).isNotNull();
+            var conn2 = da.getDataConn("bar", SyncDataConn.class);
+            assertThat(conn2).isNotNull();
+            var conn3 = da.getDataConn("baz", SyncDataConn.class);
+            assertThat(conn3).isNotNull();
+            logger.add("Run the logic");
+          });
+        } catch (Err err) {
+          switch (err.getReason()) {
+            case DataHubError.LogicExecutionAlreadyInProgress r -> {}
+            default -> fail(err);
+          }
+        }
+
+        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(0);
+        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).hasSize(3);
+        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
+        assertThat(runner.hub.dataRun.dataSrcMap).hasSize(3);
+        assertThat(runner.hub.dataRun.dataConnManager.list).hasSize(0);
+        assertThat(runner.hub.dataRun.dataConnManager.indexMap).hasSize(0);
+        assertThat(runner.hub.dataRun.fixed).isTrue();
+      }
+
+      assertThat(logger)
+          .containsExactly(
+              "SyncDataSrc#new 1",
+              "SyncDataSrc#new 2",
+              "SyncDataSrc#new 3",
+              "SyncDataSrc#setup 1",
+              "SyncDataSrc#setup 2",
+              "SyncDataSrc#setup 3",
+              "SyncDataSrc#close 3",
               "SyncDataSrc#close 2",
               "SyncDataSrc#close 1");
     }

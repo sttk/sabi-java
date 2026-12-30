@@ -180,7 +180,7 @@ public final class LogicRun {
       throw new Err(new DataHubError.AbnormalState());
     }
 
-    if (!this.nested) {
+    if (!this.nested && this.errAt != LogicErrAt.Begin) {
       try {
         this.hub.dataRun.end();
       } catch (RuntimeException e) {
