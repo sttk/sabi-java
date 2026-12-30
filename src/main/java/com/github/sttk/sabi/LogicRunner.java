@@ -181,12 +181,14 @@ public final class LogicRunner implements AutoCloseable {
       } catch (RuntimeException e) {
         if (firstThrowable == null) {
           firstThrowable = e;
+          e.addSuppressed(txnErr);
         } else {
           firstThrowable.addSuppressed(e);
         }
       } catch (Throwable t) {
         if (firstThrowable == null) {
           firstThrowable = t;
+          t.addSuppressed(txnErr);
         } else {
           firstThrowable.addSuppressed(t);
         }
@@ -198,8 +200,14 @@ public final class LogicRunner implements AutoCloseable {
         this.hub.dataRun.end();
       } catch (RuntimeException e) {
         firstThrowable = e;
+        if (txnErr != null) {
+          e.addSuppressed(txnErr);
+        }
       } catch (Throwable t) {
         firstThrowable = t;
+        if (txnErr != null) {
+          t.addSuppressed(txnErr);
+        }
       }
     }
 
