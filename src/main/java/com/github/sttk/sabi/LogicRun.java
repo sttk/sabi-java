@@ -52,11 +52,9 @@ public final class LogicRun {
    * been blocked or terminated abnormally.
    *
    * <p>If {@code logic} throws an {@link Err}, it is recorded and reported when {@link #end()} is
-   * called. If an unhandled {@link RuntimeException} or {@link Error} is thrown, it is rethrown.
-   * A top-level {@code LogicRun} also terminates the underlying {@link DataHub} abnormally, while
-   * a nested one leaves the cleanup to the outer scope. A top-level {@code LogicRun} also
-   * terminates the {@link DataHub} abnormally, while a nested one leaves the cleanup to the outer
-   * scope.
+   * called. If an unhandled {@link RuntimeException} or {@link Error} is thrown, it is rethrown. A
+   * top-level {@code LogicRun} also terminates the underlying {@link DataHub} abnormally, while a
+   * nested one leaves the cleanup to the outer scope.
    *
    * @param <D> the type of data access interface expected by the logic
    * @param logic the logic unit to execute
@@ -200,13 +198,13 @@ public final class LogicRun {
         this.hub.dataRun.end();
       } catch (RuntimeException e) {
         this.hub.dataRun.abend();
-        if (this.errors.isEmpty()) {
+        if (!this.errors.isEmpty()) {
           e.addSuppressed(new Err(new LogicError.FailToRunLogic(this.errors)));
         }
         throw e;
       } catch (Throwable t) {
         this.hub.dataRun.abend();
-        if (this.errors.isEmpty()) {
+        if (!this.errors.isEmpty()) {
           t.addSuppressed(new Err(new LogicError.FailToRunLogic(this.errors)));
         }
         throw Error.class.cast(t);
