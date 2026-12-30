@@ -154,10 +154,12 @@ public final class LogicTxn {
             this.errAt = LogicErrAt.Block;
           } catch (RuntimeException e) {
             this.errors.add(makeErrEntry(index, "runOrBlock", e));
+            this.errAt = LogicErrAt.Block;
             rollbackAndAbendInFatal(e);
             throw e;
           } catch (Throwable t) {
             this.errors.add(makeErrEntry(index, "runOrBlock", Error.class.cast(t)));
+            this.errAt = LogicErrAt.Block;
             rollbackAndAbendInFatal(t);
             throw t;
           }
@@ -180,16 +182,14 @@ public final class LogicTxn {
       throw new Err(new DataHubError.AbnormalState());
     }
 
-    Throwable firstThrowable = null;
-    Err txnErr = null;
-
     switch (this.errAt) {
       case Begin:
-        txnErr = this.errors.get(0).err();
-        break;
+        throw this.errors.get(0).err();
 
       case Run:
         {
+          Err txnErr = null;
+          Throwable firstThrowable = null;
           if (!this.errors.isEmpty()) {
             txnErr = new Err(new LogicError.FailToRunLogic(this.errors));
           }
@@ -218,42 +218,53 @@ public final class LogicTxn {
               }
             }
           }
+          if (firstThrowable == null) {
+            try {
+              this.hub.dataRun.end();
+            } catch (Throwable t) {
+              firstThrowable = t;
+            }
+          }
+          if (firstThrowable != null) {
+            this.hub.dataRun.abend();
+            if (firstThrowable instanceof RuntimeException) {
+              throw RuntimeException.class.cast(firstThrowable);
+            } else {
+              throw Error.class.cast(firstThrowable);
+            }
+          }
+          if (txnErr != null) {
+            throw txnErr;
+          }
+          break;
         }
-        break;
-
       default: // Block:
         {
-          txnErr = new Err(new LogicError.FailToRunLogic(this.errors));
+          Err txnErr = new Err(new LogicError.FailToRunLogic(this.errors));
           var builders = this.hub.dataRun.newTxnFailureReportBuilders(txnErr);
+          Throwable firstThrowable = null;
           try {
             this.hub.dataRun.rollback(builders);
           } catch (Throwable t) {
-            t.addSuppressed(txnErr);
             firstThrowable = t;
           }
+          if (firstThrowable == null) {
+            try {
+              this.hub.dataRun.end();
+            } catch (Throwable t) {
+              firstThrowable = t;
+            }
+          }
+          if (firstThrowable != null) {
+            this.hub.dataRun.abend();
+            if (firstThrowable instanceof RuntimeException) {
+              throw RuntimeException.class.cast(firstThrowable);
+            } else {
+              throw Error.class.cast(firstThrowable);
+            }
+          }
+          throw txnErr;
         }
-        break;
-    }
-
-    if (firstThrowable == null) {
-      try {
-        this.hub.dataRun.end();
-      } catch (Throwable t) {
-        firstThrowable = t;
-      }
-    }
-
-    if (firstThrowable != null) {
-      this.hub.dataRun.abend();
-      if (firstThrowable instanceof RuntimeException) {
-        throw RuntimeException.class.cast(firstThrowable);
-      } else {
-        throw Error.class.cast(firstThrowable);
-      }
-    }
-
-    if (txnErr != null) {
-      throw txnErr;
     }
   }
 
