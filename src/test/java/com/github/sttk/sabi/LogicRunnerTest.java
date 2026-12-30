@@ -988,6 +988,62 @@ public class LogicRunnerTest {
     }
   }
 
+  @Test
+  void prohibitToUseGetDataConnOutsideLogic() {
+    var logger = new ArrayList<String>();
+
+    try (var runner = new LogicRunner(new DataHub())) {
+
+      try {
+        runner.hub.getDataConn("foo", SyncDataConn.class);
+        fail();
+      } catch (Err err) {
+        switch (err.getReason()) {
+          case DataHubError.GettingDataConnIsNotAllowedOutsideLogicExecution r -> {
+            assertThat(r.name()).isEqualTo("foo");
+          }
+          default -> fail(err);
+        }
+      }
+
+      runner.uses("foo", new SyncDataSrc(1, logger, Fail.None));
+      runner.uses("bar", new SyncDataSrc(2, logger, Fail.None));
+
+      try {
+        runner.hub.getDataConn("foo", SyncDataConn.class);
+        fail();
+      } catch (Err err) {
+        switch (err.getReason()) {
+          case DataHubError.GettingDataConnIsNotAllowedOutsideLogicExecution r -> {
+            assertThat(r.name()).isEqualTo("foo");
+          }
+          default -> fail(err);
+        }
+      }
+
+      try {
+        runner.run((DataAcc data) -> {
+          var c = runner.hub.getDataConn("foo", SyncDataConn.class);
+          assertThat(c).isNotNull();
+        });
+      } catch (Err err) {
+        fail(err);
+      }
+
+      try {
+        runner.hub.getDataConn("foo", SyncDataConn.class);
+        fail();
+      } catch (Err err) {
+        switch (err.getReason()) {
+          case DataHubError.GettingDataConnIsNotAllowedOutsideLogicExecution r -> {
+            assertThat(r.name()).isEqualTo("foo");
+          }
+          default -> fail(err);
+        }
+      }
+    }
+  }
+
   @Nested
   class TestBeginTxn {
     @Test

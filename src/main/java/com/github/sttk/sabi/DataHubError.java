@@ -35,6 +35,14 @@ public sealed interface DataHubError {
   record NoDataSrcToCreateDataConn(String name, String typeName) implements DataHubError {}
 
   /**
+   * Indicates that using the GetDataConn method is prohibited outside LogicRunner#Run/Txn,
+   * LogicRun#Run/RunForce/RunOrBlock, LogicTxn#Run/RunForce/RunOrBlock.
+   *
+   * @param name the registered name of the requested data connection.
+   */
+  record GettingDataConnIsNotAllowedOutsideLogicExecution(String name) implements DataHubError {}
+
+  /**
    * Indicates that the {@link DataHub} is in an abnormal state after an unhandled {@link
    * RuntimeException} or {@link Error} caused an abnormal termination.
    */

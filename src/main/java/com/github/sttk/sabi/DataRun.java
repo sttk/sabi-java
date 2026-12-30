@@ -135,6 +135,10 @@ final class DataRun {
   }
 
   <C extends DataConn> C getDataConn(String name, Class<C> cls) throws Err {
+    if (!this.fixed) {
+      throw new Err(new DataHubError.GettingDataConnIsNotAllowedOutsideLogicExecution(name));
+    }
+
     final var dsMap = this.dataSrcMap;
 
     return this.dataConnManager.getOrAdd(
