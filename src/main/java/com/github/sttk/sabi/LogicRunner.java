@@ -62,12 +62,9 @@ public final class LogicRunner implements AutoCloseable {
       this.hub.dataRun.begin();
     } catch (Err err) {
       throw err;
-    } catch (RuntimeException e) {
-      this.hub.dataRun.abend();
-      throw e;
     } catch (Throwable t) {
       this.hub.dataRun.abend();
-      throw Error.class.cast(t);
+      throw Fatal.throwable(t);
     }
 
     Err logicErr = null;
@@ -76,28 +73,19 @@ public final class LogicRunner implements AutoCloseable {
     } catch (Err err) {
       var ee = new ErrEntry(0, "LogicRunner#run(logic)", err);
       logicErr = new Err(new LogicError.FailToRunLogic(List.of(ee)));
-    } catch (RuntimeException e) {
-      this.hub.dataRun.abend();
-      throw e;
     } catch (Throwable t) {
       this.hub.dataRun.abend();
-      throw Error.class.cast(t);
+      throw Fatal.throwable(t);
     }
 
     try {
       this.hub.dataRun.end();
-    } catch (RuntimeException e) {
-      this.hub.dataRun.abend();
-      if (logicErr != null) {
-        e.addSuppressed(logicErr);
-      }
-      throw e;
     } catch (Throwable t) {
       this.hub.dataRun.abend();
       if (logicErr != null) {
         t.addSuppressed(logicErr);
       }
-      throw Error.class.cast(t);
+      throw Fatal.throwable(t);
     }
 
     if (logicErr != null) {
@@ -133,12 +121,9 @@ public final class LogicRunner implements AutoCloseable {
       this.hub.dataRun.begin();
     } catch (Err err) {
       throw err;
-    } catch (RuntimeException e) {
-      this.hub.dataRun.abend();
-      throw e;
     } catch (Throwable t) {
       this.hub.dataRun.abend();
-      throw Error.class.cast(t);
+      throw Fatal.throwable(t);
     }
 
     Throwable firstThrowable = null;
@@ -148,13 +133,8 @@ public final class LogicRunner implements AutoCloseable {
     } catch (Err err) {
       var ee = new ErrEntry(0, "LogicRunner#txn(logic)", err);
       txnErr = new Err(new LogicError.FailToRunLogic(List.of(ee)));
-    } catch (RuntimeException e) {
-      var err = new Err(new LogicError.RuntimeExceptionOccurred(), e);
-      var ee = new ErrEntry(0, "LogicRunner#txn(logic)", err);
-      txnErr = new Err(new LogicError.FailToRunLogic(List.of(ee)));
-      firstThrowable = e;
     } catch (Throwable t) {
-      var err = new Err(new LogicError.ErrorOccurred(), t);
+      var err = new Err(new LogicError.ThrowableOccurred(), t);
       var ee = new ErrEntry(0, "LogicRunner#txn(logic)", err);
       txnErr = new Err(new LogicError.FailToRunLogic(List.of(ee)));
       firstThrowable = t;
@@ -166,11 +146,8 @@ public final class LogicRunner implements AutoCloseable {
         this.hub.dataRun.commit(builders);
       } catch (Err err) {
         txnErr = err;
-      } catch (RuntimeException e) {
-        txnErr = new Err(new LogicError.RuntimeExceptionOccurred(), e);
-        firstThrowable = e;
       } catch (Throwable t) {
-        txnErr = new Err(new LogicError.ErrorOccurred(), t);
+        txnErr = new Err(new LogicError.ThrowableOccurred(), t);
         firstThrowable = t;
       }
     }
@@ -178,13 +155,6 @@ public final class LogicRunner implements AutoCloseable {
     if (txnErr != null) {
       try {
         this.hub.dataRun.rollback(builders);
-      } catch (RuntimeException e) {
-        if (firstThrowable == null) {
-          firstThrowable = e;
-          e.addSuppressed(txnErr);
-        } else {
-          firstThrowable.addSuppressed(e);
-        }
       } catch (Throwable t) {
         if (firstThrowable == null) {
           firstThrowable = t;
@@ -198,11 +168,6 @@ public final class LogicRunner implements AutoCloseable {
     if (firstThrowable == null) {
       try {
         this.hub.dataRun.end();
-      } catch (RuntimeException e) {
-        firstThrowable = e;
-        if (txnErr != null) {
-          e.addSuppressed(txnErr);
-        }
       } catch (Throwable t) {
         firstThrowable = t;
         if (txnErr != null) {
@@ -213,11 +178,7 @@ public final class LogicRunner implements AutoCloseable {
 
     if (firstThrowable != null) {
       this.hub.dataRun.abend();
-      if (firstThrowable instanceof RuntimeException) {
-        throw RuntimeException.class.cast(firstThrowable);
-      } else {
-        throw Error.class.cast(firstThrowable);
-      }
+      throw Fatal.throwable(firstThrowable);
     }
 
     if (txnErr != null) {

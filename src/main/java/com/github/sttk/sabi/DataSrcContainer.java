@@ -39,9 +39,9 @@ class DataSrcContainer {
       var err = new Err(new DataSrcError.FailToCastCreatedDataConn(name, fromType, toType), e);
       try {
         dc.close();
-      } catch (RuntimeException | Error ee) {
-        ee.addSuppressed(err);
-        throw ee;
+      } catch (Throwable t) {
+        t.addSuppressed(err);
+        throw Fatal.throwable(t);
       }
       throw err;
     }

@@ -1281,59 +1281,6 @@ public class LogicRunnerTest {
     }
 
     @Test
-    void testRunLogicRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      LogicRunner runner = new LogicRunner(new DataHub());
-      try (runner) {
-        runner.uses("foo", new SyncDataSrc(1, logger, Fail.None));
-        runner.uses("bar", new SyncDataSrc(2, logger, Fail.None));
-
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(2);
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isFalse();
-
-        runner.run((DataAcc data) -> {
-          var conn1 = data.getDataConn("foo", SyncDataConn.class);
-          var conn2 = data.getDataConn("bar", SyncDataConn.class);
-          logger.add("Run the logic but RuntimeException");
-          throw new RuntimeException("error");
-        });
-      } catch (Err err) {
-        fail(err);
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("error");
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isTrue();
-      }
-
-      assertThat(logger)
-          .containsExactly(
-              "SyncDataSrc#new 1",
-              "SyncDataSrc#new 2",
-              "SyncDataSrc#setup 1",
-              "SyncDataSrc#setup 2",
-              "SyncDataSrc#createDataConn 1",
-              "SyncDataConn#new 1",
-              "SyncDataSrc#createDataConn 2",
-              "SyncDataConn#new 2",
-              "Run the logic but RuntimeException",
-              "SyncDataConn#close 2",
-              "SyncDataConn#close 1",
-              "SyncDataSrc#close 2",
-              "SyncDataSrc#close 1");
-    }
-
-    @Test
     void testRunCloseError() {
       var logger = new ArrayList<String>();
 
@@ -1380,58 +1327,6 @@ public class LogicRunnerTest {
               "SyncDataConn#new 2",
               "Run the logic",
               "SyncDataConn#close 2 Error",
-              "SyncDataConn#close 1",
-              "SyncDataSrc#close 2",
-              "SyncDataSrc#close 1");
-    }
-
-    @Test
-    void testRunCloseRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      LogicRunner runner = new LogicRunner(new DataHub());
-      try (runner) {
-        runner.uses("foo", new SyncDataSrc(1, logger, Fail.None));
-        runner.uses("bar", new SyncDataSrc(2, logger, Fail.CloseRuntimeException));
-
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(2);
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isFalse();
-
-        runner.run((DataAcc data) -> {
-          var conn1 = data.getDataConn("foo", SyncDataConn.class);
-          var conn2 = data.getDataConn("bar", SyncDataConn.class);
-          logger.add("Run the logic");
-        });
-      } catch (Err err) {
-        fail(err);
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("close RuntimeException");
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isTrue();
-      }
-
-      assertThat(logger)
-          .containsExactly(
-              "SyncDataSrc#new 1",
-              "SyncDataSrc#new 2",
-              "SyncDataSrc#setup 1",
-              "SyncDataSrc#setup 2",
-              "SyncDataSrc#createDataConn 1",
-              "SyncDataConn#new 1",
-              "SyncDataSrc#createDataConn 2",
-              "SyncDataConn#new 2",
-              "Run the logic",
-              "SyncDataConn#close 2 RuntimeException",
               "SyncDataConn#close 1",
               "SyncDataSrc#close 2",
               "SyncDataSrc#close 1");
@@ -1487,68 +1382,9 @@ public class LogicRunnerTest {
               "SyncDataConn#rollback 1",
               "SyncDataConn#rollback 2",
               "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$ErrorOccurred ErrorOccurred[], file = LogicRunner.java, line = ***, cause = java.lang.Error: error }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$ErrorOccurred ErrorOccurred[], file = LogicRunner.java, line = ***, cause = java.lang.Error: error }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}]",
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$ThrowableOccurred ThrowableOccurred[], file = LogicRunner.java, line = ***, cause = java.lang.Error: error }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$ThrowableOccurred ThrowableOccurred[], file = LogicRunner.java, line = ***, cause = java.lang.Error: error }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}]",
               "SyncDataConn#onTxnFailure 2",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$ErrorOccurred ErrorOccurred[], file = LogicRunner.java, line = ***, cause = java.lang.Error: error }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$ErrorOccurred ErrorOccurred[], file = LogicRunner.java, line = ***, cause = java.lang.Error: error }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}]",
-              "SyncDataConn#close 2",
-              "SyncDataConn#close 1",
-              "SyncDataSrc#close 2",
-              "SyncDataSrc#close 1");
-    }
-
-    @Test
-    void testTxnLogicRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      LogicRunner runner = new LogicRunner(new DataHub());
-      try (runner) {
-        runner.uses("foo", new SyncDataSrc(1, logger, Fail.None));
-        runner.uses("bar", new SyncDataSrc(2, logger, Fail.None));
-
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(2);
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isFalse();
-
-        runner.txn((DataAcc data) -> {
-          var conn1 = data.getDataConn("foo", SyncDataConn.class);
-          var conn2 = data.getDataConn("bar", SyncDataConn.class);
-          logger.add("Run the logic but RuntimeException");
-          throw new RuntimeException("error");
-        });
-      } catch (Err err) {
-        fail(err);
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("error");
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isTrue();
-      }
-
-      assertThat(logger.stream().map(TestUtils::blackOutLineNo).toList())
-          .containsExactly(
-              "SyncDataSrc#new 1",
-              "SyncDataSrc#new 2",
-              "SyncDataSrc#setup 1",
-              "SyncDataSrc#setup 2",
-              "SyncDataSrc#createDataConn 1",
-              "SyncDataConn#new 1",
-              "SyncDataSrc#createDataConn 2",
-              "SyncDataConn#new 2",
-              "Run the logic but RuntimeException",
-              "SyncDataConn#rollback 1",
-              "SyncDataConn#rollback 2",
-              "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = LogicRunner.java, line = ***, cause = java.lang.RuntimeException: error }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = LogicRunner.java, line = ***, cause = java.lang.RuntimeException: error }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}]",
-              "SyncDataConn#onTxnFailure 2",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = LogicRunner.java, line = ***, cause = java.lang.RuntimeException: error }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = LogicRunner.java, line = ***, cause = java.lang.RuntimeException: error }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}]",
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$ThrowableOccurred ThrowableOccurred[], file = LogicRunner.java, line = ***, cause = java.lang.Error: error }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$ThrowableOccurred ThrowableOccurred[], file = LogicRunner.java, line = ***, cause = java.lang.Error: error }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}]",
               "SyncDataConn#close 2",
               "SyncDataConn#close 1",
               "SyncDataSrc#close 2",
@@ -1605,69 +1441,9 @@ public class LogicRunnerTest {
               "SyncDataConn#rollback 1",
               "SyncDataConn#rollback 2",
               "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:PreCommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ErrorOccurred ErrorOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: preCommit Error }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByUncommitted Err:null} rollback:{State:NoneByRolledBack Err:null}}]",
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:PreCommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ThrowableOccurred ThrowableOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: preCommit Error }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByUncommitted Err:null} rollback:{State:NoneByRolledBack Err:null}}]",
               "SyncDataConn#onTxnFailure 2",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:PreCommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ErrorOccurred ErrorOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: preCommit Error }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByUncommitted Err:null} rollback:{State:NoneByRolledBack Err:null}}]",
-              "SyncDataConn#close 2",
-              "SyncDataConn#close 1",
-              "SyncDataSrc#close 2",
-              "SyncDataSrc#close 1");
-    }
-
-    @Test
-    void testPreCommitRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var runner = new LogicRunner(new DataHub());
-      try (runner) {
-        runner.uses("foo", new SyncDataSrc(1, logger, Fail.None));
-        runner.uses("bar", new SyncDataSrc(2, logger, Fail.PreCommitRuntimeException));
-
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(2);
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isFalse();
-
-        runner.txn((DataAcc data) -> {
-          var conn1 = data.getDataConn("foo", SyncDataConn.class);
-          var conn2 = data.getDataConn("bar", SyncDataConn.class);
-          logger.add("Run the logic");
-        });
-      } catch (Err err) {
-        fail(err);
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("preCommit RuntimeException");
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isTrue();
-      }
-
-      assertThat(logger.stream().map(TestUtils::blackOutLineNo).toList())
-          .containsExactly(
-              "SyncDataSrc#new 1",
-              "SyncDataSrc#new 2",
-              "SyncDataSrc#setup 1",
-              "SyncDataSrc#setup 2",
-              "SyncDataSrc#createDataConn 1",
-              "SyncDataConn#new 1",
-              "SyncDataSrc#createDataConn 2",
-              "SyncDataConn#new 2",
-              "Run the logic",
-              "SyncDataConn#preCommit 1",
-              "SyncDataConn#preCommit 2 RuntimeException",
-              "SyncDataConn#rollback 1",
-              "SyncDataConn#rollback 2",
-              "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByUncommitted Err:null} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:PreCommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.RuntimeException: preCommit RuntimeException }} rollback:{State:NoneByRolledBack Err:null}}]",
-              "SyncDataConn#onTxnFailure 2",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByUncommitted Err:null} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:PreCommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.RuntimeException: preCommit RuntimeException }} rollback:{State:NoneByRolledBack Err:null}}]",
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:PreCommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ThrowableOccurred ThrowableOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: preCommit Error }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByUncommitted Err:null} rollback:{State:NoneByRolledBack Err:null}}]",
               "SyncDataConn#close 2",
               "SyncDataConn#close 1",
               "SyncDataSrc#close 2",
@@ -1726,70 +1502,9 @@ public class LogicRunnerTest {
               "SyncDataConn#rollback 1",
               "SyncDataConn#rollback 2",
               "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:CommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ErrorOccurred ErrorOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: commit Error }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByUncommitted Err:null} rollback:{State:NoneByRolledBack Err:null}}]",
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:CommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ThrowableOccurred ThrowableOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: commit Error }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByUncommitted Err:null} rollback:{State:NoneByRolledBack Err:null}}]",
               "SyncDataConn#onTxnFailure 2",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:CommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ErrorOccurred ErrorOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: commit Error }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByUncommitted Err:null} rollback:{State:NoneByRolledBack Err:null}}]",
-              "SyncDataConn#close 2",
-              "SyncDataConn#close 1",
-              "SyncDataSrc#close 2",
-              "SyncDataSrc#close 1");
-    }
-
-    @Test
-    void testCommitRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var runner = new LogicRunner(new DataHub());
-      try (runner) {
-        runner.uses("foo", new SyncDataSrc(1, logger, Fail.CommitRuntimeException));
-        runner.uses("bar", new SyncDataSrc(2, logger, Fail.None));
-
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(2);
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isFalse();
-
-        runner.txn((DataAcc data) -> {
-          var conn1 = data.getDataConn("foo", SyncDataConn.class);
-          var conn2 = data.getDataConn("bar", SyncDataConn.class);
-          logger.add("Run the logic");
-        });
-      } catch (Err err) {
-        fail(err);
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("commit RuntimeException");
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isTrue();
-      }
-
-      assertThat(logger.stream().map(TestUtils::blackOutLineNo).toList())
-          .containsExactly(
-              "SyncDataSrc#new 1",
-              "SyncDataSrc#new 2",
-              "SyncDataSrc#setup 1",
-              "SyncDataSrc#setup 2",
-              "SyncDataSrc#createDataConn 1",
-              "SyncDataConn#new 1",
-              "SyncDataSrc#createDataConn 2",
-              "SyncDataConn#new 2",
-              "Run the logic",
-              "SyncDataConn#preCommit 1",
-              "SyncDataConn#preCommit 2",
-              "SyncDataConn#commit 1 RuntimeException",
-              "SyncDataConn#rollback 1",
-              "SyncDataConn#rollback 2",
-              "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:CommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.RuntimeException: commit RuntimeException }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByUncommitted Err:null} rollback:{State:NoneByRolledBack Err:null}}]",
-              "SyncDataConn#onTxnFailure 2",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:CommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.RuntimeException: commit RuntimeException }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByUncommitted Err:null} rollback:{State:NoneByRolledBack Err:null}}]",
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:CommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ThrowableOccurred ThrowableOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: commit Error }} rollback:{State:NoneByRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByUncommitted Err:null} rollback:{State:NoneByRolledBack Err:null}}]",
               "SyncDataConn#close 2",
               "SyncDataConn#close 1",
               "SyncDataSrc#close 2",
@@ -1849,71 +1564,9 @@ public class LogicRunnerTest {
               "SyncDataConn#postCommit 1 Error",
               "SyncDataConn#postCommit 2",
               "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:PostCommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ErrorOccurred ErrorOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: postCommit Error }} rollback:{State:NoneByNotRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByCommitted Err:null} rollback:{State:NoneByNotRolledBack Err:null}}]",
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:PostCommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ThrowableOccurred ThrowableOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: postCommit Error }} rollback:{State:NoneByNotRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByCommitted Err:null} rollback:{State:NoneByNotRolledBack Err:null}}]",
               "SyncDataConn#onTxnFailure 2",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:PostCommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ErrorOccurred ErrorOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: postCommit Error }} rollback:{State:NoneByNotRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByCommitted Err:null} rollback:{State:NoneByNotRolledBack Err:null}}]",
-              "SyncDataConn#close 2",
-              "SyncDataConn#close 1",
-              "SyncDataSrc#close 2",
-              "SyncDataSrc#close 1");
-    }
-
-    @Test
-    void testPostCommitRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var runner = new LogicRunner(new DataHub());
-      try (runner) {
-        runner.uses("foo", new SyncDataSrc(1, logger, Fail.None));
-        runner.uses("bar", new SyncDataSrc(2, logger, Fail.PostCommitRuntimeException));
-
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(2);
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isFalse();
-
-        runner.txn((DataAcc data) -> {
-          var conn1 = data.getDataConn("foo", SyncDataConn.class);
-          var conn2 = data.getDataConn("bar", SyncDataConn.class);
-          logger.add("Run the logic");
-        });
-      } catch (Err err) {
-        fail(err);
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("postCommit RuntimeException");
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isTrue();
-      }
-
-      assertThat(logger.stream().map(TestUtils::blackOutLineNo).toList())
-          .containsExactly(
-              "SyncDataSrc#new 1",
-              "SyncDataSrc#new 2",
-              "SyncDataSrc#setup 1",
-              "SyncDataSrc#setup 2",
-              "SyncDataSrc#createDataConn 1",
-              "SyncDataConn#new 1",
-              "SyncDataSrc#createDataConn 2",
-              "SyncDataConn#new 2",
-              "Run the logic",
-              "SyncDataConn#preCommit 1",
-              "SyncDataConn#preCommit 2",
-              "SyncDataConn#commit 1",
-              "SyncDataConn#commit 2",
-              "SyncDataConn#postCommit 1",
-              "SyncDataConn#postCommit 2 RuntimeException",
-              "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByCommitted Err:null} rollback:{State:NoneByNotRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:PostCommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.RuntimeException: postCommit RuntimeException }} rollback:{State:NoneByNotRolledBack Err:null}}]",
-              "SyncDataConn#onTxnFailure 2",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByCommitted Err:null} rollback:{State:NoneByNotRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:PostCommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.RuntimeException: postCommit RuntimeException }} rollback:{State:NoneByNotRolledBack Err:null}}]",
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:PostCommitFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ThrowableOccurred ThrowableOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: postCommit Error }} rollback:{State:NoneByNotRolledBack Err:null}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:NoneByCommitted Err:null} rollback:{State:NoneByNotRolledBack Err:null}}]",
               "SyncDataConn#close 2",
               "SyncDataConn#close 1",
               "SyncDataSrc#close 2",
@@ -1970,68 +1623,9 @@ public class LogicRunnerTest {
               "SyncDataConn#rollback 1 Error",
               "SyncDataConn#rollback 2 Error",
               "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = java.lang.String run logic error, file = LogicRunnerTest.java, line = *** }]]], file = LogicRunner.java, line = *** }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ErrorOccurred ErrorOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: rollback Error }}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = java.lang.String run logic error, file = LogicRunnerTest.java, line = *** }]]], file = LogicRunner.java, line = *** }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ErrorOccurred ErrorOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: rollback Error }}}]",
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = java.lang.String run logic error, file = LogicRunnerTest.java, line = *** }]]], file = LogicRunner.java, line = *** }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ThrowableOccurred ThrowableOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: rollback Error }}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = java.lang.String run logic error, file = LogicRunnerTest.java, line = *** }]]], file = LogicRunner.java, line = *** }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ThrowableOccurred ThrowableOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: rollback Error }}}]",
               "SyncDataConn#onTxnFailure 2",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = java.lang.String run logic error, file = LogicRunnerTest.java, line = *** }]]], file = LogicRunner.java, line = *** }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ErrorOccurred ErrorOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: rollback Error }}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = java.lang.String run logic error, file = LogicRunnerTest.java, line = *** }]]], file = LogicRunner.java, line = *** }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ErrorOccurred ErrorOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: rollback Error }}}]",
-              "SyncDataConn#close 2",
-              "SyncDataConn#close 1",
-              "SyncDataSrc#close 2",
-              "SyncDataSrc#close 1");
-    }
-
-    @Test
-    void testRollbackRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var runner = new LogicRunner(new DataHub());
-      try (runner) {
-        runner.uses("foo", new SyncDataSrc(1, logger, Fail.RollbackRuntimeException));
-        runner.uses("bar", new SyncDataSrc(2, logger, Fail.RollbackRuntimeException));
-
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(2);
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isFalse();
-
-        runner.txn((DataAcc data) -> {
-          var conn1 = data.getDataConn("foo", SyncDataConn.class);
-          var conn2 = data.getDataConn("bar", SyncDataConn.class);
-          logger.add("Run the logic");
-          throw new Err("run logic error");
-        });
-      } catch (Err err) {
-        fail(err);
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("rollback RuntimeException");
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isTrue();
-      }
-
-      assertThat(logger.stream().map(TestUtils::blackOutLineNo).toList())
-          .containsExactly(
-              "SyncDataSrc#new 1",
-              "SyncDataSrc#new 2",
-              "SyncDataSrc#setup 1",
-              "SyncDataSrc#setup 2",
-              "SyncDataSrc#createDataConn 1",
-              "SyncDataConn#new 1",
-              "SyncDataSrc#createDataConn 2",
-              "SyncDataConn#new 2",
-              "Run the logic",
-              "SyncDataConn#rollback 1 RuntimeException",
-              "SyncDataConn#rollback 2 RuntimeException",
-              "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = java.lang.String run logic error, file = LogicRunnerTest.java, line = *** }]]], file = LogicRunner.java, line = *** }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.RuntimeException: rollback RuntimeException }}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = java.lang.String run logic error, file = LogicRunnerTest.java, line = *** }]]], file = LogicRunner.java, line = *** }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.RuntimeException: rollback RuntimeException }}}]",
-              "SyncDataConn#onTxnFailure 2",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = java.lang.String run logic error, file = LogicRunnerTest.java, line = *** }]]], file = LogicRunner.java, line = *** }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.RuntimeException: rollback RuntimeException }}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = java.lang.String run logic error, file = LogicRunnerTest.java, line = *** }]]], file = LogicRunner.java, line = *** }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.RuntimeException: rollback RuntimeException }}}]",
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = java.lang.String run logic error, file = LogicRunnerTest.java, line = *** }]]], file = LogicRunner.java, line = *** }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ThrowableOccurred ThrowableOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: rollback Error }}}, {dataConnName:bar dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = java.lang.String run logic error, file = LogicRunnerTest.java, line = *** }]]], file = LogicRunner.java, line = *** }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ThrowableOccurred ThrowableOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: rollback Error }}}]",
               "SyncDataConn#close 2",
               "SyncDataConn#close 1",
               "SyncDataSrc#close 2",
@@ -2096,101 +1690,7 @@ public class LogicRunnerTest {
               "SyncDataSrc#close 1");
     }
 
-    @Test
-    void testCloseRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var runner = new LogicRunner(new DataHub());
-      try (runner) {
-        runner.uses("foo", new SyncDataSrc(1, logger, Fail.CloseRuntimeException));
-        runner.uses("bar", new SyncDataSrc(2, logger, Fail.CloseRuntimeException));
-
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(2);
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isFalse();
-
-        runner.txn((DataAcc data) -> {
-          var conn1 = data.getDataConn("foo", SyncDataConn.class);
-          var conn2 = data.getDataConn("bar", SyncDataConn.class);
-          logger.add("Run the logic");
-        });
-      } catch (Err err) {
-        fail(err);
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("close RuntimeException");
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isTrue();
-      }
-
-      assertThat(logger)
-          .containsExactly(
-              "SyncDataSrc#new 1",
-              "SyncDataSrc#new 2",
-              "SyncDataSrc#setup 1",
-              "SyncDataSrc#setup 2",
-              "SyncDataSrc#createDataConn 1",
-              "SyncDataConn#new 1",
-              "SyncDataSrc#createDataConn 2",
-              "SyncDataConn#new 2",
-              "Run the logic",
-              "SyncDataConn#preCommit 1",
-              "SyncDataConn#preCommit 2",
-              "SyncDataConn#commit 1",
-              "SyncDataConn#commit 2",
-              "SyncDataConn#postCommit 1",
-              "SyncDataConn#postCommit 2",
-              "SyncDataConn#close 2 RuntimeException",
-              "SyncDataConn#close 1 RuntimeException",
-              "SyncDataSrc#close 2",
-              "SyncDataSrc#close 1");
-    }
-
-    // Covers `e.addSuppressed(t)` in `catch (RuntimeException e)`
-    @Test
-    void testRollbackFailureIsSuppressed_RuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var runner = new LogicRunner(new DataHub());
-      runner.uses("foo", new SyncDataSrc(1, logger, Fail.RollbackRuntimeException));
-
-      var thrown =
-          catchThrowable(() ->
-              runner.txn((DataAcc da) -> {
-                da.getDataConn("foo", SyncDataConn.class);
-                throw new RuntimeException("logic RuntimeException");
-              }));
-
-      assertThat(thrown)
-          .isExactlyInstanceOf(RuntimeException.class)
-          .hasMessage("logic RuntimeException");
-      assertThat(thrown.getSuppressed()).hasSize(1);
-      assertThat(thrown.getSuppressed()[0])
-          .isExactlyInstanceOf(RuntimeException.class)
-          .hasMessage("rollback RuntimeException");
-
-      assertThat(runner.hub.dataRun.isAbnormal()).isTrue();
-      assertThat(logger.stream().map(TestUtils::blackOutLineNo).toList())
-          .containsExactly(
-              "SyncDataSrc#new 1",
-              "SyncDataSrc#setup 1",
-              "SyncDataSrc#createDataConn 1",
-              "SyncDataConn#new 1",
-              "SyncDataConn#rollback 1 RuntimeException",
-              "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = LogicRunner.java, line = ***, cause = java.lang.RuntimeException: logic RuntimeException }]]], file = LogicRunner.java, line = *** }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$RuntimeExceptionOccurred RuntimeExceptionOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.RuntimeException: rollback RuntimeException }}}]",
-              "SyncDataConn#close 1",
-              "SyncDataSrc#close 1");
-    }
-
+    // Covers `e.addSuppressed(t)` in `catch (Error e)`
     @Test
     void testRollbackFailureIsSuppressed_Error() {
       var logger = new ArrayList<String>();
@@ -2220,7 +1720,7 @@ public class LogicRunnerTest {
               "SyncDataConn#new 1",
               "SyncDataConn#rollback 1 Error",
               "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$ErrorOccurred ErrorOccurred[], file = LogicRunner.java, line = ***, cause = java.lang.Error: logic Error }]]], file = LogicRunner.java, line = *** }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ErrorOccurred ErrorOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: rollback Error }}}]",
+              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$ThrowableOccurred ThrowableOccurred[], file = LogicRunner.java, line = ***, cause = java.lang.Error: logic Error }]]], file = LogicRunner.java, line = *** }} rollback:{State:RollbackFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.DataConnError$ThrowableOccurred ThrowableOccurred[], file = DataConnManager.java, line = ***, cause = java.lang.Error: rollback Error }}}]",
               "SyncDataConn#close 1",
               "SyncDataSrc#close 1");
     }
@@ -2243,27 +1743,6 @@ public class LogicRunnerTest {
 
       assertThat(logger)
           .containsExactly("SyncDataSrc#new 1", "SyncDataSrc#setup 1", "SyncDataSrc#close 1 Error");
-    }
-
-    @Test
-    void testRunLogicErrorAndDsCloseRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var runner = new LogicRunner(new DataHub());
-      try (runner) {
-        runner.uses("foo", new SyncDataSrc(1, logger, Fail.CloseDsRuntimeException));
-        runner.txn(data -> {
-          throw new Error("logic error");
-        });
-      } catch (Err err) {
-        fail(err);
-      } catch (Error e) {
-        assertThat(e.getMessage()).isEqualTo("logic error");
-      }
-
-      assertThat(logger)
-          .containsExactly(
-              "SyncDataSrc#new 1", "SyncDataSrc#setup 1", "SyncDataSrc#close 1 RuntimeException");
     }
 
     @Test
@@ -2296,35 +1775,6 @@ public class LogicRunnerTest {
     }
 
     @Test
-    void testRunButLogicFailedAndCloseRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var runner = new LogicRunner(new DataHub());
-      try (runner) {
-        runner.uses("foo", new SyncDataSrc(1, logger, Fail.CloseRuntimeException));
-        runner.run((DataAcc data) -> {
-          var conn1 = data.getDataConn("foo", SyncDataConn.class);
-          logger.add("Run logic");
-          throw new Err("logic error");
-        });
-      } catch (Err err) {
-        fail(err);
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("close RuntimeException");
-      }
-
-      assertThat(logger)
-          .containsExactly(
-              "SyncDataSrc#new 1",
-              "SyncDataSrc#setup 1",
-              "SyncDataSrc#createDataConn 1",
-              "SyncDataConn#new 1",
-              "Run logic",
-              "SyncDataConn#close 1 RuntimeException",
-              "SyncDataSrc#close 1");
-    }
-
-    @Test
     void testTxnButLogicFailedAndCloseError() {
       var logger = new ArrayList<String>();
 
@@ -2353,38 +1803,6 @@ public class LogicRunnerTest {
               "SyncDataConn#onTxnFailure 1",
               "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = java.lang.String logic error, file = LogicRunnerTest.java, line = *** }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}]",
               "SyncDataConn#close 1 Error",
-              "SyncDataSrc#close 1");
-    }
-
-    @Test
-    void testTxnButLogicFailedAndCloseRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var runner = new LogicRunner(new DataHub());
-      try (runner) {
-        runner.uses("foo", new SyncDataSrc(1, logger, Fail.CloseRuntimeException));
-        runner.txn((DataAcc data) -> {
-          var conn1 = data.getDataConn("foo", SyncDataConn.class);
-          logger.add("Run logic");
-          throw new Err("logic error");
-        });
-      } catch (Err err) {
-        fail(err);
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("close RuntimeException");
-      }
-
-      assertThat(logger.stream().map(TestUtils::blackOutLineNo).toList())
-          .containsExactly(
-              "SyncDataSrc#new 1",
-              "SyncDataSrc#setup 1",
-              "SyncDataSrc#createDataConn 1",
-              "SyncDataConn#new 1",
-              "Run logic",
-              "SyncDataConn#rollback 1",
-              "SyncDataConn#onTxnFailure 1",
-              "TxnFailureReports=[{dataConnName:foo dataConnType:com.github.sttk.sabi.TestDoubles$SyncDataConn cause:{State:LogicFailure Err:com.github.sttk.errs.Err { reason = com.github.sttk.sabi.LogicError$FailToRunLogic FailToRunLogic[errors=[ErrEntry[index=0, name=LogicRunner#txn(logic), err=com.github.sttk.errs.Err { reason = java.lang.String logic error, file = LogicRunnerTest.java, line = *** }]]], file = LogicRunner.java, line = *** }} rollback:{State:NoneByRolledBack Err:null}}]",
-              "SyncDataConn#close 1 RuntimeException",
               "SyncDataSrc#close 1");
     }
 
@@ -2434,51 +1852,6 @@ public class LogicRunnerTest {
     }
 
     @Test
-    void testRunButSetupRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var runner = new LogicRunner(new DataHub());
-      try (runner) {
-        runner.uses("foo", new SyncDataSrc(1, logger, Fail.None));
-        runner.uses("bar", new SyncDataSrc(2, logger, Fail.SetupRuntimeException));
-
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(2);
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isFalse();
-        assertThat(runner.hub.dataRun.isAbnormal()).isFalse();
-
-        runner.run(data -> {});
-        fail();
-      } catch (Err err) {
-        fail(err);
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("setup RuntimeException");
-
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(0);
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isTrue();
-        assertThat(runner.hub.dataRun.isAbnormal()).isTrue();
-      }
-
-      assertThat(logger)
-          .containsExactly(
-              "SyncDataSrc#new 1",
-              "SyncDataSrc#new 2",
-              "SyncDataSrc#setup 1",
-              "SyncDataSrc#setup 2 RuntimeException",
-              "SyncDataSrc#close 2",
-              "SyncDataSrc#close 1");
-    }
-
-    @Test
     void testTxnButSetupError() {
       var logger = new ArrayList<String>();
 
@@ -2519,51 +1892,6 @@ public class LogicRunnerTest {
               "SyncDataSrc#new 2",
               "SyncDataSrc#setup 1",
               "SyncDataSrc#setup 2 Error",
-              "SyncDataSrc#close 2",
-              "SyncDataSrc#close 1");
-    }
-
-    @Test
-    void testTxnButSetupRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var runner = new LogicRunner(new DataHub());
-      try (runner) {
-        runner.uses("foo", new SyncDataSrc(1, logger, Fail.None));
-        runner.uses("bar", new SyncDataSrc(2, logger, Fail.SetupRuntimeException));
-
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(2);
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isFalse();
-        assertThat(runner.hub.dataRun.isAbnormal()).isFalse();
-
-        runner.txn(data -> {});
-        fail();
-      } catch (Err err) {
-        fail(err);
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("setup RuntimeException");
-
-        assertThat(runner.hub.dataRun.localDataSrcManager.listUnready).hasSize(0);
-        assertThat(runner.hub.dataRun.localDataSrcManager.listReady).isEmpty();
-        assertThat(runner.hub.dataRun.localDataSrcManager.local).isTrue();
-        assertThat(runner.hub.dataRun.dataSrcMap).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.list).isEmpty();
-        assertThat(runner.hub.dataRun.dataConnManager.indexMap).isEmpty();
-        assertThat(runner.hub.dataRun.fixed).isTrue();
-        assertThat(runner.hub.dataRun.isAbnormal()).isTrue();
-      }
-
-      assertThat(logger)
-          .containsExactly(
-              "SyncDataSrc#new 1",
-              "SyncDataSrc#new 2",
-              "SyncDataSrc#setup 1",
-              "SyncDataSrc#setup 2 RuntimeException",
               "SyncDataSrc#close 2",
               "SyncDataSrc#close 1");
     }

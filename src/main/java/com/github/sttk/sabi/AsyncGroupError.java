@@ -10,9 +10,6 @@ public sealed interface AsyncGroupError {
   /** Indicates that waiting for an asynchronous task to complete was interrupted. */
   record TaskInterrupted() implements AsyncGroupError {}
 
-  /** Indicates that an {@link Error} or other non-exception {@link Throwable} was thrown. */
-  record ErrorOccurred() implements AsyncGroupError {}
-
-  /** Indicates that an unhandled {@link RuntimeException} was thrown during task execution. */
-  record RuntimeExceptionOccurred() implements AsyncGroupError {}
+  /** Indicates that an {@link Throwable} was thrown. */
+  record ThrowableOccurred() implements AsyncGroupError {}
 }

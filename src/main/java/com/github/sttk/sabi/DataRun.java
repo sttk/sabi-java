@@ -86,11 +86,7 @@ final class DataRun {
     }
 
     if (firstThrowable != null) {
-      if (firstThrowable instanceof RuntimeException) {
-        throw RuntimeException.class.cast(firstThrowable);
-      } else {
-        throw Error.class.cast(firstThrowable);
-      }
+      throw Fatal.throwable(firstThrowable);
     }
   }
 

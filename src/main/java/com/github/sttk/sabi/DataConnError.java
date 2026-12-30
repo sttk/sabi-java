@@ -42,9 +42,6 @@ public sealed interface DataConnError {
   record FailToCastDataConn(String name, String fromTypeName, String toTypeName)
       implements DataConnError {}
 
-  /** Indicates that an {@link Error} or other non-exception {@link Throwable} was thrown. */
-  record ErrorOccurred() implements DataConnError {}
-
-  /** Indicates that an unhandled {@link RuntimeException} was thrown. */
-  record RuntimeExceptionOccurred() implements DataConnError {}
+  /** Indicates that an {@link Throwable} was thrown. */
+  record ThrowableOccurred() implements DataConnError {}
 }

@@ -96,12 +96,8 @@ class DataConnManager {
       } catch (Err err) {
         ag.addErr(ag.index, ag.name, err);
         break;
-      } catch (RuntimeException e) {
-        ag.addErr(ag.index, ag.name, new Err(new DataConnError.RuntimeExceptionOccurred(), e));
-        firstThrowable = e;
-        break;
       } catch (Throwable t) {
-        ag.addErr(ag.index, ag.name, new Err(new DataConnError.ErrorOccurred(), t));
+        ag.addErr(ag.index, ag.name, new Err(new DataConnError.ThrowableOccurred(), t));
         firstThrowable = t;
         break;
       }
@@ -116,11 +112,7 @@ class DataConnManager {
       }
 
       if (firstThrowable != null) {
-        if (firstThrowable instanceof RuntimeException) {
-          throw RuntimeException.class.cast(firstThrowable);
-        } else {
-          throw Error.class.cast(firstThrowable);
-        }
+        throw Fatal.throwable(firstThrowable);
       }
       throw new Err(new DataConnError.FailToPreCommitDataConn(errors));
     }
@@ -137,12 +129,8 @@ class DataConnManager {
       boolean committed = false;
       try {
         committed = cont.conn.isCommitted();
-      } catch (RuntimeException e) {
-        ag.addErr(ag.index, ag.name, new Err(new DataConnError.RuntimeExceptionOccurred(), e));
-        firstThrowable = e;
-        break;
       } catch (Throwable t) {
-        ag.addErr(ag.index, ag.name, new Err(new DataConnError.ErrorOccurred(), t));
+        ag.addErr(ag.index, ag.name, new Err(new DataConnError.ThrowableOccurred(), t));
         firstThrowable = t;
         break;
       }
@@ -152,12 +140,8 @@ class DataConnManager {
         } catch (Err err) {
           ag.addErr(ag.index, ag.name, err);
           break;
-        } catch (RuntimeException e) {
-          ag.addErr(ag.index, ag.name, new Err(new DataConnError.RuntimeExceptionOccurred(), e));
-          firstThrowable = e;
-          break;
         } catch (Throwable t) {
-          ag.addErr(ag.index, ag.name, new Err(new DataConnError.ErrorOccurred(), t));
+          ag.addErr(ag.index, ag.name, new Err(new DataConnError.ThrowableOccurred(), t));
           firstThrowable = t;
           break;
         }
@@ -172,11 +156,7 @@ class DataConnManager {
       }
 
       if (firstThrowable != null) {
-        if (firstThrowable instanceof RuntimeException) {
-          throw RuntimeException.class.cast(firstThrowable);
-        } else {
-          throw Error.class.cast(firstThrowable);
-        }
+        throw Fatal.throwable(firstThrowable);
       }
       throw new Err(new DataConnError.FailToCommitDataConn(errors));
     }
@@ -197,16 +177,8 @@ class DataConnManager {
       } catch (Err err) {
         ag.addErr(ag.index, ag.name, err);
         // don't break
-      } catch (RuntimeException e) {
-        ag.addErr(ag.index, ag.name, new Err(new DataConnError.RuntimeExceptionOccurred(), e));
-        if (firstThrowable == null) {
-          firstThrowable = e;
-        } else {
-          firstThrowable.addSuppressed(e);
-        }
-        // don't break
       } catch (Throwable t) {
-        ag.addErr(ag.index, ag.name, new Err(new DataConnError.ErrorOccurred(), t));
+        ag.addErr(ag.index, ag.name, new Err(new DataConnError.ThrowableOccurred(), t));
         if (firstThrowable == null) {
           firstThrowable = t;
         } else {
@@ -225,11 +197,7 @@ class DataConnManager {
       }
 
       if (firstThrowable != null) {
-        if (firstThrowable instanceof RuntimeException) {
-          throw RuntimeException.class.cast(firstThrowable);
-        } else {
-          throw Error.class.cast(firstThrowable);
-        }
+        throw Fatal.throwable(firstThrowable);
       }
       throw new Err(new DataConnError.FailToPostCommitDataConn(errors));
     }
@@ -251,19 +219,10 @@ class DataConnManager {
       Err isCommittedErr = null;
       try {
         committed = cont.conn.isCommitted();
-      } catch (RuntimeException e) {
-        // Holds separately to prevent the reported status from being set to RollbackFailure
-        // when rollback succeeds after a panic in isCommitted.
-        isCommittedErr = new Err(new DataConnError.RuntimeExceptionOccurred(), e);
-        if (firstThrowable == null) {
-          firstThrowable = e;
-        } else {
-          firstThrowable.addSuppressed(e);
-        }
       } catch (Throwable t) {
         // Holds separately to prevent the reported status from being set to RollbackFailure
         // when rollback succeeds after a panic in isCommitted.
-        isCommittedErr = new Err(new DataConnError.ErrorOccurred(), t);
+        isCommittedErr = new Err(new DataConnError.ThrowableOccurred(), t);
         if (firstThrowable == null) {
           firstThrowable = t;
         } else {
@@ -288,15 +247,8 @@ class DataConnManager {
             new TxnFailureRollback(TxnFailureRollbackState.NoneByRolledBack, isCommittedErr);
       } catch (Err err) {
         ag.addErr(ag.index, ag.name, err);
-      } catch (RuntimeException e) {
-        ag.addErr(ag.index, ag.name, new Err(new DataConnError.RuntimeExceptionOccurred(), e));
-        if (firstThrowable == null) {
-          firstThrowable = e;
-        } else {
-          firstThrowable.addSuppressed(e);
-        }
       } catch (Throwable t) {
-        ag.addErr(ag.index, ag.name, new Err(new DataConnError.ErrorOccurred(), t));
+        ag.addErr(ag.index, ag.name, new Err(new DataConnError.ThrowableOccurred(), t));
         if (firstThrowable == null) {
           firstThrowable = t;
         } else {
@@ -333,11 +285,7 @@ class DataConnManager {
     ag.join();
 
     if (firstThrowable != null) {
-      if (firstThrowable instanceof RuntimeException) {
-        throw RuntimeException.class.cast(firstThrowable);
-      } else {
-        throw Error.class.cast(firstThrowable);
-      }
+      throw Fatal.throwable(firstThrowable);
     }
   }
 
@@ -366,11 +314,7 @@ class DataConnManager {
     this.committed = false;
 
     if (firstThrowable != null) {
-      if (firstThrowable instanceof RuntimeException) {
-        throw RuntimeException.class.cast(firstThrowable);
-      } else {
-        throw Error.class.cast(firstThrowable);
-      }
+      throw Fatal.throwable(firstThrowable);
     }
   }
 
