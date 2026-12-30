@@ -62,11 +62,7 @@ class DataSrcManager {
     this.listUnready.removeIf(cont -> (cont == null || Objects.equals(cont.name, name)));
 
     if (firstThrowable[0] != null) {
-      if (firstThrowable[0] instanceof RuntimeException) {
-        throw RuntimeException.class.cast(firstThrowable[0]);
-      } else {
-        throw Error.class.cast(firstThrowable[0]);
-      }
+      throw Fatal.throwable(firstThrowable[0]);
     }
   }
 
@@ -90,11 +86,7 @@ class DataSrcManager {
     this.listUnready.clear();
 
     if (firstThrowable[0] != null) {
-      if (firstThrowable[0] instanceof RuntimeException) {
-        throw RuntimeException.class.cast(firstThrowable[0]);
-      } else {
-        throw Error.class.cast(firstThrowable[0]);
-      }
+      throw Fatal.throwable(firstThrowable[0]);
     }
   }
 
@@ -164,11 +156,7 @@ class DataSrcManager {
 
     if (firstThrowable != null) {
       this.closeOnFatal(IntStream.range(0, nDone).boxed().toList(), firstThrowable);
-      if (firstThrowable instanceof RuntimeException) {
-        throw RuntimeException.class.cast(firstThrowable);
-      } else {
-        throw Error.class.cast(firstThrowable);
-      }
+      throw Fatal.throwable(firstThrowable);
     }
 
     if (errors.isEmpty()) {
@@ -193,11 +181,7 @@ class DataSrcManager {
 
     if (firstThrowable != null) {
       this.closeOnFatal(Collections.emptyList(), firstThrowable);
-      if (firstThrowable instanceof RuntimeException) {
-        throw RuntimeException.class.cast(firstThrowable);
-      } else {
-        throw Error.class.cast(firstThrowable);
-      }
+      throw Fatal.throwable(firstThrowable);
     }
 
     return errors;
@@ -268,11 +252,7 @@ class DataSrcManager {
 
     if (firstThrowable != null) {
       this.closeOnFatal(orderedIndexes.subList(0, nDone), firstThrowable);
-      if (firstThrowable instanceof RuntimeException) {
-        throw RuntimeException.class.cast(firstThrowable);
-      } else {
-        throw Error.class.cast(firstThrowable);
-      }
+      throw Fatal.throwable(firstThrowable);
     }
 
     if (errors.isEmpty()) {
@@ -306,11 +286,7 @@ class DataSrcManager {
 
     if (firstThrowable != null) {
       this.closeOnFatal(Collections.emptyList(), firstThrowable);
-      if (firstThrowable instanceof RuntimeException) {
-        throw RuntimeException.class.cast(firstThrowable);
-      } else {
-        throw Error.class.cast(firstThrowable);
-      }
+      throw Fatal.throwable(firstThrowable);
     }
 
     return errors;

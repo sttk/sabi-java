@@ -32,12 +32,9 @@ public final class LogicTxn {
     } catch (Err err) {
       this.errors.add(new ErrEntry(0, "", err));
       this.errAt = LogicErrAt.Begin;
-    } catch (RuntimeException e) {
-      this.hub.dataRun.abend();
-      throw e;
     } catch (Throwable t) {
       this.hub.dataRun.abend();
-      throw Error.class.cast(t);
+      throw Fatal.throwable(t);
     }
   }
 
@@ -69,13 +66,12 @@ public final class LogicTxn {
           try {
             logic.run((D) this.hub);
           } catch (Err err) {
-            this.errors.add(makeErrEntry(index, "run", err));
-          } catch (RuntimeException e) {
-            this.errors.add(makeErrEntry(index, "run", e));
-            rollbackAndAbendInFatal(e);
-            throw e;
+            var name = String.format("LogicTxn#run(logic-%d)", index);
+            this.errors.add(new ErrEntry(index, name, err));
           } catch (Throwable t) {
-            this.errors.add(makeErrEntry(index, "run", Error.class.cast(t)));
+            var name = String.format("LogicTxn#run(logic-%d)", index);
+            var err = new Err(new LogicError.ThrowableOccurred(), t);
+            this.errors.add(new ErrEntry(index, name, err));
             rollbackAndAbendInFatal(t);
             throw t;
           }
@@ -110,13 +106,12 @@ public final class LogicTxn {
         try {
           logic.run((D) this.hub);
         } catch (Err err) {
-          this.errors.add(makeErrEntry(index, "runForce", err));
-        } catch (RuntimeException e) {
-          this.errors.add(makeErrEntry(index, "runForce", e));
-          rollbackAndAbendInFatal(e);
-          throw e;
+          var name = String.format("LogicTxn#runForce(logic-%d)", index);
+          this.errors.add(new ErrEntry(index, name, err));
         } catch (Throwable t) {
-          this.errors.add(makeErrEntry(index, "runForce", Error.class.cast(t)));
+          var name = String.format("LogicTxn#runForce(logic-%d)", index);
+          var err = new Err(new LogicError.ThrowableOccurred(), t);
+          this.errors.add(new ErrEntry(index, name, err));
           rollbackAndAbendInFatal(t);
           throw t;
         }
@@ -150,15 +145,13 @@ public final class LogicTxn {
           try {
             logic.run((D) this.hub);
           } catch (Err err) {
-            this.errors.add(makeErrEntry(index, "runOrBlock", err));
+            var name = String.format("LogicTxn#runOrBlock(logic-%d)", index);
+            this.errors.add(new ErrEntry(index, name, err));
             this.errAt = LogicErrAt.Block;
-          } catch (RuntimeException e) {
-            this.errors.add(makeErrEntry(index, "runOrBlock", e));
-            this.errAt = LogicErrAt.Block;
-            rollbackAndAbendInFatal(e);
-            throw e;
           } catch (Throwable t) {
-            this.errors.add(makeErrEntry(index, "runOrBlock", Error.class.cast(t)));
+            var name = String.format("LogicTxn#runOrBlock(logic-%d)", index);
+            var err = new Err(new LogicError.ThrowableOccurred(), t);
+            this.errors.add(new ErrEntry(index, name, err));
             this.errAt = LogicErrAt.Block;
             rollbackAndAbendInFatal(t);
             throw t;
@@ -199,11 +192,8 @@ public final class LogicTxn {
               this.hub.dataRun.commit(builders);
             } catch (Err err) {
               txnErr = err;
-            } catch (RuntimeException e) {
-              txnErr = new Err(new LogicError.RuntimeExceptionOccurred(), e);
-              firstThrowable = e;
             } catch (Throwable t) {
-              txnErr = new Err(new LogicError.ErrorOccurred(), t);
+              txnErr = new Err(new LogicError.ThrowableOccurred(), t);
               firstThrowable = t;
             }
           }
@@ -231,11 +221,7 @@ public final class LogicTxn {
           }
           if (firstThrowable != null) {
             this.hub.dataRun.abend();
-            if (firstThrowable instanceof RuntimeException) {
-              throw RuntimeException.class.cast(firstThrowable);
-            } else {
-              throw Error.class.cast(firstThrowable);
-            }
+            throw Fatal.throwable(firstThrowable);
           }
           if (txnErr != null) {
             throw txnErr;
@@ -263,30 +249,11 @@ public final class LogicTxn {
           }
           if (firstThrowable != null) {
             this.hub.dataRun.abend();
-            if (firstThrowable instanceof RuntimeException) {
-              throw RuntimeException.class.cast(firstThrowable);
-            } else {
-              throw Error.class.cast(firstThrowable);
-            }
+            throw Fatal.throwable(firstThrowable);
           }
           throw txnErr;
         }
     }
-  }
-
-  private ErrEntry makeErrEntry(int index, String methodName, Err err) {
-    var name = String.format("LogicTxn#%s(logic-%d)", methodName, index);
-    return new ErrEntry(index, name, err);
-  }
-
-  private ErrEntry makeErrEntry(int index, String methodName, RuntimeException e) {
-    var name = String.format("LogicTxn#%s(logic-%d)", methodName, index);
-    return new ErrEntry(index, name, new Err(new LogicError.RuntimeExceptionOccurred(), e));
-  }
-
-  private ErrEntry makeErrEntry(int index, String methodName, Error e) {
-    var name = String.format("LogicTxn#%s(logic-%d)", methodName, index);
-    return new ErrEntry(index, name, new Err(new LogicError.ErrorOccurred(), e));
   }
 
   private void rollbackAndAbendInFatal(Throwable prevThrowable) {

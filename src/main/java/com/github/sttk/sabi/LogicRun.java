@@ -35,12 +35,9 @@ public final class LogicRun {
       } catch (Err err) {
         this.errors.add(new ErrEntry(0, "", err));
         this.errAt = LogicErrAt.Begin;
-      } catch (RuntimeException e) {
-        this.hub.dataRun.abend();
-        throw e;
       } catch (Throwable t) {
         this.hub.dataRun.abend();
-        throw Error.class.cast(t);
+        throw Fatal.throwable(t);
       }
     } else {
       this.errAt = LogicErrAt.Run;
@@ -76,16 +73,11 @@ public final class LogicRun {
             logic.run((D) this.hub);
           } catch (Err err) {
             this.errors.add(makeErrEntry(index, "run", err));
-          } catch (RuntimeException e) {
-            if (!this.nested) {
-              this.hub.dataRun.abend();
-            }
-            throw e;
           } catch (Throwable t) {
             if (!this.nested) {
               this.hub.dataRun.abend();
             }
-            throw Error.class.cast(t);
+            throw Fatal.throwable(t);
           }
         }
         return this;
@@ -119,16 +111,11 @@ public final class LogicRun {
           logic.run((D) this.hub);
         } catch (Err err) {
           this.errors.add(makeErrEntry(index, "runForce", err));
-        } catch (RuntimeException e) {
-          if (!this.nested) {
-            this.hub.dataRun.abend();
-          }
-          throw e;
         } catch (Throwable t) {
           if (!this.nested) {
             this.hub.dataRun.abend();
           }
-          throw Error.class.cast(t);
+          throw Fatal.throwable(t);
         }
         return this;
       default:
@@ -162,16 +149,11 @@ public final class LogicRun {
           } catch (Err err) {
             this.errors.add(makeErrEntry(index, "runOrBlock", err));
             this.errAt = LogicErrAt.Block;
-          } catch (RuntimeException e) {
-            if (!this.nested) {
-              this.hub.dataRun.abend();
-            }
-            throw e;
           } catch (Throwable t) {
             if (!this.nested) {
               this.hub.dataRun.abend();
             }
-            throw Error.class.cast(t);
+            throw Fatal.throwable(t);
           }
         }
         return this;
@@ -196,18 +178,12 @@ public final class LogicRun {
     if (!this.nested && this.errAt != LogicErrAt.Begin) {
       try {
         this.hub.dataRun.end();
-      } catch (RuntimeException e) {
-        this.hub.dataRun.abend();
-        if (!this.errors.isEmpty()) {
-          e.addSuppressed(new Err(new LogicError.FailToRunLogic(this.errors)));
-        }
-        throw e;
       } catch (Throwable t) {
         this.hub.dataRun.abend();
         if (!this.errors.isEmpty()) {
           t.addSuppressed(new Err(new LogicError.FailToRunLogic(this.errors)));
         }
-        throw Error.class.cast(t);
+        throw Fatal.throwable(t);
       }
     }
 

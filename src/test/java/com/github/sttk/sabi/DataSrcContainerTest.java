@@ -135,22 +135,5 @@ public class DataSrcContainerTest {
         assertThat(e.getMessage()).isEqualTo("close Error");
       }
     }
-
-    @Test
-    void testFailToCastAndCloseRuntimeException() {
-      var logger = new ArrayList<String>();
-
-      var ds = new SyncDataSrc(1, logger, Fail.CloseRuntimeException);
-      var dsCont = new DataSrcContainer(true, "foo", ds);
-
-      try {
-        dsCont.createDataConn(AsyncDataConn.class);
-        fail();
-      } catch (Err err) {
-        fail(err);
-      } catch (RuntimeException e) {
-        assertThat(e.getMessage()).isEqualTo("close RuntimeException");
-      }
-    }
   }
 }

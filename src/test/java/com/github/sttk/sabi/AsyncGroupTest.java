@@ -263,41 +263,6 @@ public class AsyncGroupTest {
   }
 
   @Test
-  void run_but_a_RuntimeException_is_thrown() {
-    var ag = new AsyncGroup();
-
-    boolean[] executed = {false};
-    Task task =
-        () -> {
-          try {
-            Thread.sleep(50);
-          } catch (Exception e) {
-            fail(e);
-          }
-          executed[0] = true;
-          throw new RuntimeException("runtime exception");
-        };
-
-    ag.index = 123;
-    ag.name = "foo";
-    ag.add(task);
-    assertThat(executed[0]).isFalse();
-
-    var errors = ag.join();
-    assertThat(executed[0]).isTrue();
-    assertThat(errors).hasSize(1);
-
-    assertThat(errors.get(0).index()).isEqualTo(123);
-    assertThat(errors.get(0).name()).isEqualTo("foo");
-    switch (errors.get(0).err().getReason()) {
-      case AsyncGroupError.RuntimeExceptionOccurred r -> {}
-      default -> fail();
-    }
-    assertThat(errors.get(0).err().getCause().getMessage()).isEqualTo("runtime exception");
-    assertThat(errors.get(0).err().getCause()).isInstanceOf(RuntimeException.class);
-  }
-
-  @Test
   void run_but_a_Error_is_thrown() {
     var ag = new AsyncGroup();
 
@@ -325,7 +290,7 @@ public class AsyncGroupTest {
     assertThat(errors.get(0).index()).isEqualTo(123);
     assertThat(errors.get(0).name()).isEqualTo("foo");
     switch (errors.get(0).err().getReason()) {
-      case AsyncGroupError.ErrorOccurred r -> {}
+      case AsyncGroupError.ThrowableOccurred r -> {}
       default -> fail();
     }
     assertThat(errors.get(0).err().getCause().getMessage()).isEqualTo("error");

@@ -96,10 +96,8 @@ public final class AsyncGroup {
         if (ve.thrown != null) {
           throw ve.thrown;
         }
-      } catch (RuntimeException e) {
-        addErr(ve.index, ve.name, new Err(new AsyncGroupError.RuntimeExceptionOccurred(), e));
       } catch (Throwable t) {
-        addErr(ve.index, ve.name, new Err(new AsyncGroupError.ErrorOccurred(), t));
+        addErr(ve.index, ve.name, new Err(new AsyncGroupError.ThrowableOccurred(), t));
       }
     }
 
