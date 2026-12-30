@@ -52,8 +52,11 @@ public final class LogicRun {
    * been blocked or terminated abnormally.
    *
    * <p>If {@code logic} throws an {@link Err}, it is recorded and reported when {@link #end()} is
-   * called. If an unhandled {@link RuntimeException} or {@link Error} is thrown, the underlying
-   * {@link DataHub} is terminated abnormally and the exception or error is rethrown.
+   * called. If an unhandled {@link RuntimeException} or {@link Error} is thrown, it is rethrown.
+   * A top-level {@code LogicRun} also terminates the underlying {@link DataHub} abnormally, while
+   * a nested one leaves the cleanup to the outer scope. A top-level {@code LogicRun} also
+   * terminates the {@link DataHub} abnormally, while a nested one leaves the cleanup to the outer
+   * scope.
    *
    * @param <D> the type of data access interface expected by the logic
    * @param logic the logic unit to execute
@@ -76,10 +79,14 @@ public final class LogicRun {
           } catch (Err err) {
             this.errors.add(makeErrEntry(index, "run", err));
           } catch (RuntimeException e) {
-            this.hub.dataRun.abend();
+            if (!this.nested) {
+              this.hub.dataRun.abend();
+            }
             throw e;
           } catch (Throwable t) {
-            this.hub.dataRun.abend();
+            if (!this.nested) {
+              this.hub.dataRun.abend();
+            }
             throw Error.class.cast(t);
           }
         }
@@ -115,10 +122,14 @@ public final class LogicRun {
         } catch (Err err) {
           this.errors.add(makeErrEntry(index, "runForce", err));
         } catch (RuntimeException e) {
-          this.hub.dataRun.abend();
+          if (!this.nested) {
+            this.hub.dataRun.abend();
+          }
           throw e;
         } catch (Throwable t) {
-          this.hub.dataRun.abend();
+          if (!this.nested) {
+            this.hub.dataRun.abend();
+          }
           throw Error.class.cast(t);
         }
         return this;
@@ -154,10 +165,14 @@ public final class LogicRun {
             this.errors.add(makeErrEntry(index, "runOrBlock", err));
             this.errAt = LogicErrAt.Block;
           } catch (RuntimeException e) {
-            this.hub.dataRun.abend();
+            if (!this.nested) {
+              this.hub.dataRun.abend();
+            }
             throw e;
           } catch (Throwable t) {
-            this.hub.dataRun.abend();
+            if (!this.nested) {
+              this.hub.dataRun.abend();
+            }
             throw Error.class.cast(t);
           }
         }
