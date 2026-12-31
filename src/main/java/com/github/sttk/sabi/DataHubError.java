@@ -53,4 +53,16 @@ public sealed interface DataHubError {
    * RuntimeException} or {@link Error} caused an abnormal termination.
    */
   record AbnormalState() implements DataHubError {}
+
+  /**
+   * Indicates that a logic execution was started on a {@link DataHub} that was created while global
+   * data sources were registered with {@link Globals#uses} but had not been set up.
+   *
+   * <p>{@link Globals#setup} or {@link Globals#setupWithOrder} must be called before the first
+   * {@link DataHub} is created. Creating a {@link DataHub} fixes the global data sources, so
+   * calling either method afterwards does nothing.
+   *
+   * <p>Applications that register no global data sources do not need to call either method.
+   */
+  record GlobalSetupNotCalled() implements DataHubError {}
 }

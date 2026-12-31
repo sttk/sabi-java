@@ -17,6 +17,8 @@ final class DataRun {
   boolean fixed;
 
   DataRun() {
+    Globals.DATA_SRCS_FIXED.set(true);
+
     this.fixed = false;
 
     var dsMap = new HashMap<String, DataSrcContainer>();
@@ -28,6 +30,8 @@ final class DataRun {
   }
 
   DataRun(List<String> names) {
+    Globals.DATA_SRCS_FIXED.set(true);
+
     this.fixed = false;
 
     var dsMap = new HashMap<String, DataSrcContainer>();
@@ -91,6 +95,9 @@ final class DataRun {
   }
 
   void begin() throws Err {
+    if (!Globals.DATA_SRC_MANAGER.listUnready.isEmpty()) {
+      throw new Err(new DataHubError.GlobalSetupNotCalled());
+    }
     if (this.fixed) {
       throw new Err(new DataHubError.LogicExecutionAlreadyInProgress());
     }
