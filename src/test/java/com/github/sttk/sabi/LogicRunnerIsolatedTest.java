@@ -102,4 +102,50 @@ public class LogicRunnerIsolatedTest {
             "SyncDataSrc#close 2",
             "SyncDataSrc#close 1");
   }
+
+  @SuppressWarnings("try")
+  @Test
+  void testCheckGlobalDataSrcSetupBeforLogicRunnerRunning() {
+    var logger = new ArrayList<String>();
+
+    try (var runner = new LogicRunner(new DataHub())) {
+      runner.run((DataAcc data) -> {});
+    } catch (Err err) {
+      fail(err);
+    }
+
+    reset();
+
+    var ds1 = new SyncDataSrc(1, logger, Fail.None);
+    Globals.uses("foo", ds1);
+
+    var ds2 = new SyncDataSrc(2, logger, Fail.None);
+    Globals.uses("bar", ds2);
+
+    try (var runner = new LogicRunner(new DataHub())) {
+      runner.run((DataAcc data) -> {});
+      fail();
+    } catch (Err err) {
+      switch (err.getReason()) {
+        case DataHubError.GlobalSetupNotCalled r -> {}
+        default -> fail(err);
+      }
+    }
+
+    reset();
+
+    ds1 = new SyncDataSrc(1, logger, Fail.None);
+    Globals.uses("foo", ds1);
+
+    ds2 = new SyncDataSrc(2, logger, Fail.None);
+    Globals.uses("bar", ds2);
+
+    try (var ac = Globals.setup()) {
+      try (var runner = new LogicRunner(new DataHub())) {
+        runner.run((DataAcc data) -> {});
+      }
+    } catch (Err err) {
+      fail(err);
+    }
+  }
 }
