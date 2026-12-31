@@ -45,14 +45,13 @@ public final class AsyncGroup {
     var ve = new VthEntry(index, name);
     ve.thread =
         Thread.ofVirtual()
-            .uncaughtExceptionHandler((t, e) -> {
-              ve.thrown = e;
-            })
             .start(() -> {
               try {
                 task.execute();
               } catch (Err err) {
                 addErr(index, name, err);
+              } catch (Throwable t) {
+                addErr(index, name, new Err(new AsyncGroupError.ThrowableOccurred(), t));
               }
             });
 
@@ -91,14 +90,6 @@ public final class AsyncGroup {
         var err = new Err(new AsyncGroupError.TaskInterrupted(), firstInterruption);
         addErr(ve.index, ve.name, err);
       }
-
-      try {
-        if (ve.thrown != null) {
-          throw ve.thrown;
-        }
-      } catch (Throwable t) {
-        addErr(ve.index, ve.name, new Err(new AsyncGroupError.ThrowableOccurred(), t));
-      }
     }
 
     var errors = this.eeList;
@@ -131,7 +122,6 @@ public final class AsyncGroup {
     final int index;
     final String name;
     Thread thread;
-    Throwable thrown;
     VthEntry next;
 
     VthEntry(int index, String name) {
