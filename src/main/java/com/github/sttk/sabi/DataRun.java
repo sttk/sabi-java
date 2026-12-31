@@ -79,7 +79,7 @@ final class DataRun {
       if (firstThrowable == null) {
         firstThrowable = t;
       } else {
-        firstThrowable.addSuppressed(t);
+        Fatal.addSuppressed(firstThrowable, t);
       }
     } finally {
       this.dataSrcMap.clear();

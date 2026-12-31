@@ -82,7 +82,7 @@ public final class AsyncGroup {
           if (firstInterruption == null) {
             firstInterruption = e;
           } else {
-            firstInterruption.addSuppressed(e);
+            Fatal.addSuppressed(firstInterruption, e);
           }
         }
       }

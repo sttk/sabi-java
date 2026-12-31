@@ -50,7 +50,7 @@ class DataSrcManager {
           if (firstThrowable[0] == null) {
             firstThrowable[0] = t;
           } else {
-            firstThrowable[0].addSuppressed(t);
+            Fatal.addSuppressed(firstThrowable[0], t);
           }
         }
         return true;
@@ -79,7 +79,7 @@ class DataSrcManager {
         if (firstThrowable[0] == null) {
           firstThrowable[0] = t;
         } else {
-          firstThrowable[0].addSuppressed(t);
+          Fatal.addSuppressed(firstThrowable[0], t);
         }
       }
     }
@@ -100,7 +100,7 @@ class DataSrcManager {
       try {
         cont.ds.close();
       } catch (Throwable t) {
-        alreadyThrown.addSuppressed(t);
+        Fatal.addSuppressed(alreadyThrown, t);
       }
     }
 
@@ -108,7 +108,7 @@ class DataSrcManager {
       try {
         cont.ds.close();
       } catch (Throwable t) {
-        alreadyThrown.addSuppressed(t);
+        Fatal.addSuppressed(alreadyThrown, t);
       }
     }
 
@@ -174,7 +174,7 @@ class DataSrcManager {
         if (firstThrowable == null) {
           firstThrowable = t;
         } else {
-          firstThrowable.addSuppressed(t);
+          Fatal.addSuppressed(firstThrowable, t);
         }
       }
     }
@@ -279,7 +279,7 @@ class DataSrcManager {
         if (firstThrowable == null) {
           firstThrowable = t;
         } else {
-          firstThrowable.addSuppressed(t);
+          Fatal.addSuppressed(firstThrowable, t);
         }
       }
     }

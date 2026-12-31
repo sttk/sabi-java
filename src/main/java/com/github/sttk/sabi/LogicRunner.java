@@ -83,7 +83,7 @@ public final class LogicRunner implements AutoCloseable {
     } catch (Throwable t) {
       this.hub.dataRun.abend();
       if (logicErr != null) {
-        t.addSuppressed(logicErr);
+        Fatal.addSuppressed(t, logicErr);
       }
       throw Fatal.throwable(t);
     }
@@ -158,9 +158,9 @@ public final class LogicRunner implements AutoCloseable {
       } catch (Throwable t) {
         if (firstThrowable == null) {
           firstThrowable = t;
-          t.addSuppressed(txnErr);
+          Fatal.addSuppressed(firstThrowable, txnErr);
         } else {
-          firstThrowable.addSuppressed(t);
+          Fatal.addSuppressed(firstThrowable, t);
         }
       }
     }
@@ -171,7 +171,7 @@ public final class LogicRunner implements AutoCloseable {
       } catch (Throwable t) {
         firstThrowable = t;
         if (txnErr != null) {
-          t.addSuppressed(txnErr);
+          Fatal.addSuppressed(firstThrowable, txnErr);
         }
       }
     }

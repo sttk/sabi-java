@@ -16,4 +16,10 @@ class Fatal {
       throw new UndeclaredThrowableException(t);
     }
   }
+
+  static void addSuppressed(Throwable t, Throwable suppressed) {
+    if (t != suppressed) {
+      t.addSuppressed(suppressed);
+    }
+  }
 }
