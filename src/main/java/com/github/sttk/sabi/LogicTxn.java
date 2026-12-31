@@ -203,9 +203,9 @@ public final class LogicTxn {
             } catch (Throwable t) {
               if (firstThrowable == null) {
                 firstThrowable = t;
-                t.addSuppressed(txnErr);
+                Fatal.addSuppressed(firstThrowable, txnErr);
               } else {
-                firstThrowable.addSuppressed(t);
+                Fatal.addSuppressed(firstThrowable, t);
               }
             }
           }
@@ -215,7 +215,7 @@ public final class LogicTxn {
             } catch (Throwable t) {
               firstThrowable = t;
               if (txnErr != null) {
-                t.addSuppressed(txnErr);
+                Fatal.addSuppressed(firstThrowable, txnErr);
               }
             }
           }
@@ -237,14 +237,14 @@ public final class LogicTxn {
             this.hub.dataRun.rollback(builders);
           } catch (Throwable t) {
             firstThrowable = t;
-            t.addSuppressed(txnErr);
+            Fatal.addSuppressed(firstThrowable, txnErr);
           }
           if (firstThrowable == null) {
             try {
               this.hub.dataRun.end();
             } catch (Throwable t) {
               firstThrowable = t;
-              t.addSuppressed(txnErr);
+              Fatal.addSuppressed(firstThrowable, txnErr);
             }
           }
           if (firstThrowable != null) {
@@ -262,7 +262,7 @@ public final class LogicTxn {
     try {
       this.hub.dataRun.rollback(builders);
     } catch (Throwable t) {
-      prevThrowable.addSuppressed(t);
+      Fatal.addSuppressed(prevThrowable, t);
     } finally {
       this.hub.dataRun.abend();
     }

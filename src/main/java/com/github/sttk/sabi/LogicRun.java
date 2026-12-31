@@ -181,7 +181,7 @@ public final class LogicRun {
       } catch (Throwable t) {
         this.hub.dataRun.abend();
         if (!this.errors.isEmpty()) {
-          t.addSuppressed(new Err(new LogicError.FailToRunLogic(this.errors)));
+          Fatal.addSuppressed(t, new Err(new LogicError.FailToRunLogic(this.errors)));
         }
         throw Fatal.throwable(t);
       }

@@ -182,7 +182,7 @@ class DataConnManager {
         if (firstThrowable == null) {
           firstThrowable = t;
         } else {
-          firstThrowable.addSuppressed(t);
+          Fatal.addSuppressed(firstThrowable, t);
         }
         // don't break
       }
@@ -226,7 +226,7 @@ class DataConnManager {
         if (firstThrowable == null) {
           firstThrowable = t;
         } else {
-          firstThrowable.addSuppressed(t);
+          Fatal.addSuppressed(firstThrowable, t);
         }
       }
       if (committed) {
@@ -252,7 +252,7 @@ class DataConnManager {
         if (firstThrowable == null) {
           firstThrowable = t;
         } else {
-          firstThrowable.addSuppressed(t);
+          Fatal.addSuppressed(firstThrowable, t);
         }
       }
     }
@@ -277,7 +277,7 @@ class DataConnManager {
           if (firstThrowable == null) {
             firstThrowable = t;
           } else {
-            firstThrowable.addSuppressed(t);
+            Fatal.addSuppressed(firstThrowable, t);
           }
         }
       }
@@ -303,7 +303,7 @@ class DataConnManager {
           if (firstThrowable == null) {
             firstThrowable = t;
           } else {
-            firstThrowable.addSuppressed(t);
+            Fatal.addSuppressed(firstThrowable, t);
           }
         }
       }

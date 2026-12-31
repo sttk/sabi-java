@@ -40,7 +40,7 @@ class DataSrcContainer {
       try {
         dc.close();
       } catch (Throwable t) {
-        t.addSuppressed(err);
+        Fatal.addSuppressed(t, err);
         throw Fatal.throwable(t);
       }
       throw err;
