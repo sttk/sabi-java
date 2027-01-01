@@ -307,6 +307,147 @@ public class LogicRunTest {
     }
 
     @Test
+    void testNestedRunButError() {
+      var logger = new ArrayList<String>();
+
+      final boolean[] called = new boolean[] {false};
+
+      try (var runner = new LogicRunner(new MyDataHub())) {
+        runner.uses("foo", new SyncDataSrc(1, logger, Fail.None));
+        runner.uses("bar", new SyncDataSrc(2, logger, Fail.None));
+
+        runner.run((DataAcc data) -> {
+          var r = data.start();
+          try {
+            r.run(d -> {
+              throw new Error("fatal");
+            });
+          } catch (Error err) {
+            assertThat(err.getMessage()).isEqualTo("fatal");
+          }
+          r.end();
+        });
+      } catch (Err err) {
+        switch (err.getReason()) {
+          case LogicError.FailToRunLogic r -> {
+            assertThat(r.errors()).hasSize(1);
+            assertThat(r.errors().get(0).index()).isEqualTo(0);
+            assertThat(r.errors().get(0).name()).isEqualTo("LogicRunner#run(logic)");
+            var err1 = r.errors().get(0).err();
+            switch (err1.getReason()) {
+              case LogicError.FailToRunLogic r1 -> {
+                assertThat(r1.errors()).hasSize(1);
+                assertThat(r1.errors().get(0).index()).isEqualTo(0);
+                assertThat(r1.errors().get(0).name()).isEqualTo("LogicRun#run(logic-0)");
+                var err2 = r1.errors().get(0).err();
+                switch (err2.getReason()) {
+                  case LogicError.ThrowableOccurred r2 -> {}
+                  default -> fail(err2);
+                }
+              }
+              default -> fail(err);
+            }
+          }
+          default -> fail(err);
+        }
+      }
+    }
+
+    @Test
+    void testNestedRunForceButError() {
+      var logger = new ArrayList<String>();
+
+      final boolean[] called = new boolean[] {false};
+
+      try (var runner = new LogicRunner(new MyDataHub())) {
+        runner.uses("foo", new SyncDataSrc(1, logger, Fail.None));
+        runner.uses("bar", new SyncDataSrc(2, logger, Fail.None));
+
+        runner.run((DataAcc data) -> {
+          var r = data.start();
+          try {
+            r.runForce(d -> {
+              throw new Error("fatal");
+            });
+          } catch (Error err) {
+            assertThat(err.getMessage()).isEqualTo("fatal");
+          }
+          r.end();
+        });
+      } catch (Err err) {
+        switch (err.getReason()) {
+          case LogicError.FailToRunLogic r -> {
+            assertThat(r.errors()).hasSize(1);
+            assertThat(r.errors().get(0).index()).isEqualTo(0);
+            assertThat(r.errors().get(0).name()).isEqualTo("LogicRunner#run(logic)");
+            var err1 = r.errors().get(0).err();
+            switch (err1.getReason()) {
+              case LogicError.FailToRunLogic r1 -> {
+                assertThat(r1.errors()).hasSize(1);
+                assertThat(r1.errors().get(0).index()).isEqualTo(0);
+                assertThat(r1.errors().get(0).name()).isEqualTo("LogicRun#runForce(logic-0)");
+                var err2 = r1.errors().get(0).err();
+                switch (err2.getReason()) {
+                  case LogicError.ThrowableOccurred r2 -> {}
+                  default -> fail(err2);
+                }
+              }
+              default -> fail(err);
+            }
+          }
+          default -> fail(err);
+        }
+      }
+    }
+
+    @Test
+    void testNestedRunOrBlockButError() {
+      var logger = new ArrayList<String>();
+
+      final boolean[] called = new boolean[] {false};
+
+      try (var runner = new LogicRunner(new MyDataHub())) {
+        runner.uses("foo", new SyncDataSrc(1, logger, Fail.None));
+        runner.uses("bar", new SyncDataSrc(2, logger, Fail.None));
+
+        runner.run((DataAcc data) -> {
+          var r = data.start();
+          try {
+            r.runOrBlock(d -> {
+              throw new Error("fatal");
+            });
+          } catch (Error err) {
+            assertThat(err.getMessage()).isEqualTo("fatal");
+          }
+          r.end();
+        });
+      } catch (Err err) {
+        switch (err.getReason()) {
+          case LogicError.FailToRunLogic r -> {
+            assertThat(r.errors()).hasSize(1);
+            assertThat(r.errors().get(0).index()).isEqualTo(0);
+            assertThat(r.errors().get(0).name()).isEqualTo("LogicRunner#run(logic)");
+            var err1 = r.errors().get(0).err();
+            switch (err1.getReason()) {
+              case LogicError.FailToRunLogic r1 -> {
+                assertThat(r1.errors()).hasSize(1);
+                assertThat(r1.errors().get(0).index()).isEqualTo(0);
+                assertThat(r1.errors().get(0).name()).isEqualTo("LogicRun#runOrBlock(logic-0)");
+                var err2 = r1.errors().get(0).err();
+                switch (err2.getReason()) {
+                  case LogicError.ThrowableOccurred r2 -> {}
+                  default -> fail(err2);
+                }
+              }
+              default -> fail(err);
+            }
+          }
+          default -> fail(err);
+        }
+      }
+    }
+
+    @Test
     void runsIfAbnormal() {
       try (var runner = new LogicRunner(new DataHub())) {
         runner.hub.dataRun.localDataSrcManager.isAbnormal = true;

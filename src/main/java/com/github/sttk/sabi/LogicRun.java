@@ -72,8 +72,12 @@ public final class LogicRun {
           try {
             logic.run((D) this.hub);
           } catch (Err err) {
-            this.errors.add(makeErrEntry(index, "run", err));
+            var name = String.format("LogicRun#run(logic-%d)", index);
+            this.errors.add(new ErrEntry(index, name, err));
           } catch (Throwable t) {
+            var name = String.format("LogicRun#run(logic-%d)", index);
+            var err = new Err(new LogicError.ThrowableOccurred(), t);
+            this.errors.add(new ErrEntry(index, name, err));
             if (!this.nested) {
               this.hub.dataRun.abend();
             }
@@ -110,8 +114,12 @@ public final class LogicRun {
         try {
           logic.run((D) this.hub);
         } catch (Err err) {
-          this.errors.add(makeErrEntry(index, "runForce", err));
+          var name = String.format("LogicRun#runForce(logic-%d)", index);
+          this.errors.add(new ErrEntry(index, name, err));
         } catch (Throwable t) {
+          var name = String.format("LogicRun#runForce(logic-%d)", index);
+          var err = new Err(new LogicError.ThrowableOccurred(), t);
+          this.errors.add(new ErrEntry(index, name, err));
           if (!this.nested) {
             this.hub.dataRun.abend();
           }
@@ -147,9 +155,13 @@ public final class LogicRun {
           try {
             logic.run((D) this.hub);
           } catch (Err err) {
-            this.errors.add(makeErrEntry(index, "runOrBlock", err));
+            var name = String.format("LogicRun#runOrBlock(logic-%d)", index);
+            this.errors.add(new ErrEntry(index, name, err));
             this.errAt = LogicErrAt.Block;
           } catch (Throwable t) {
+            var name = String.format("LogicRun#runOrBlock(logic-%d)", index);
+            var err = new Err(new LogicError.ThrowableOccurred(), t);
+            this.errors.add(new ErrEntry(index, name, err));
             if (!this.nested) {
               this.hub.dataRun.abend();
             }
@@ -199,10 +211,5 @@ public final class LogicRun {
       default: // Block
         throw new Err(new LogicError.FailToRunLogic(this.errors));
     }
-  }
-
-  private ErrEntry makeErrEntry(int index, String methodName, Err err) {
-    var name = String.format("LogicRun#%s(logic-%d)", methodName, index);
-    return new ErrEntry(index, name, err);
   }
 }
