@@ -73,7 +73,7 @@ public final class LogicTxn {
             var err = new Err(new LogicError.ThrowableOccurred(), t);
             this.errors.add(new ErrEntry(index, name, err));
             rollbackAndAbendInFatal(t);
-            throw t;
+            throw Fatal.throwable(t);
           }
         }
         return this;
@@ -113,7 +113,7 @@ public final class LogicTxn {
           var err = new Err(new LogicError.ThrowableOccurred(), t);
           this.errors.add(new ErrEntry(index, name, err));
           rollbackAndAbendInFatal(t);
-          throw t;
+          throw Fatal.throwable(t);
         }
         return this;
       default:
@@ -154,7 +154,7 @@ public final class LogicTxn {
             this.errors.add(new ErrEntry(index, name, err));
             this.errAt = LogicErrAt.Block;
             rollbackAndAbendInFatal(t);
-            throw t;
+            throw Fatal.throwable(t);
           }
         }
         return this;
