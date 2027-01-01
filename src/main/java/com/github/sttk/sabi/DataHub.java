@@ -1,6 +1,6 @@
 /*
  * DataHub.java
- * Copyright (C) 2024-2026 Takayuki Sato. All Rights Reserved.
+ * Copyright (C) 2024-2027 Takayuki Sato. All Rights Reserved.
  */
 package com.github.sttk.sabi;
 
