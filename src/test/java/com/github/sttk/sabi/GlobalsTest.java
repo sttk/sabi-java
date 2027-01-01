@@ -290,8 +290,12 @@ public class GlobalsTest {
     assertThat(Globals.DATA_SRCS_FIXED.get()).isTrue();
 
     try (var ac = Globals.setup()) {
-    } catch (Exception e) {
-      fail(e);
+      fail();
+    } catch (Err err) {
+      switch (err.getReason()) {
+        case DataHubError.AlreadySetupGlobalDataSrcs r -> {}
+        default -> fail(err);
+      }
     }
 
     assertThat(logger)
@@ -360,8 +364,12 @@ public class GlobalsTest {
     assertThat(Globals.DATA_SRCS_FIXED.get()).isTrue();
 
     try (var ac = Globals.setupWithOrder("ds3", "ds2", "ds1")) {
-    } catch (Exception e) {
-      fail(e);
+      fail();
+    } catch (Err err) {
+      switch (err.getReason()) {
+        case DataHubError.AlreadySetupGlobalDataSrcs r -> {}
+        default -> fail(err);
+      }
     }
 
     assertThat(logger)
