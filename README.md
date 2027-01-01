@@ -56,7 +56,7 @@ The examples of declaring that repository and the dependency on this package in 
     <dependency>
       <groupId>io.github.sttk</groupId>
       <artifactId>sabi</artifactId>
-      <version>0.10.1</version>
+      <version>0.10.2</version>
     </dependency>
   </dependencies>
 ```
@@ -68,7 +68,7 @@ repositories {
   mavenCentral()
 }
 dependencies {
-  implementation 'io.github.sttk:sabi:0.10.1'
+  implementation 'io.github.sttk:sabi:0.10.2'
 }
 ```
 
@@ -249,15 +249,15 @@ This framework supports JDK 21 or later.
 
 ## License
 
-Copyright (C) 2022-2026 Takayuki Sato
+Copyright (C) 2022-2027 Takayuki Sato
 
 This program is free software under MIT License.<br>
 See the file LICENSE in this distribution for more details.
 
 
-[mvn-img]: https://img.shields.io/badge/maven_central-0.10.1-276bdd.svg
-[mvn-url]: https://central.sonatype.com/artifact/io.github.sttk/sabi/0.10.1
-[mvnrepo-img]: https://img.shields.io/badge/mvn_repository-0.10.1-498df4.svg
+[mvn-img]: https://img.shields.io/badge/maven_central-0.10.2-276bdd.svg
+[mvn-url]: https://central.sonatype.com/artifact/io.github.sttk/sabi/0.10.2
+[mvnrepo-img]: https://img.shields.io/badge/mvn_repository-0.10.2-498df4.svg
 [mvnrepo-url]: https://mvnrepository.com/artifact/io.github.sttk/sabi
 [io-img]: https://img.shields.io/badge/github.io-Javadoc-4d7a97.svg
 [io-url]: https://sttk.github.io/sabi-java/

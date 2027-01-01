@@ -1,6 +1,6 @@
 /*
  * package-info.java
- * Copyright (C) 2022-2026 Takayuki Sato. All Rights Reserved.
+ * Copyright (C) 2022-2027 Takayuki Sato. All Rights Reserved.
  */
 
 /**
