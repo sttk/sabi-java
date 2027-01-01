@@ -113,9 +113,27 @@ public final class Globals {
     return new AutoShutdown();
   }
 
+  /**
+   * A handle that closes the global data sources, returned by {@link Globals#setup()} and {@link
+   * Globals#setupWithOrder(String...)}.
+   *
+   * <p>It is intended to be used in a try-with-resources statement enclosing all {@link DataHub}
+   * usage, typically in the {@code main} method.
+   */
   public static class AutoShutdown implements AutoCloseable {
     private AutoShutdown() {}
 
+    /**
+     * Closes all global data sources in the reverse order of their setup.
+     *
+     * <p>Call this method only after all {@link DataHub} instances and logic executions have
+     * finished. It is not thread-safe. Calling it again has no effect, and the global data sources
+     * cannot be set up again after they are closed.
+     *
+     * <p>If closing a data source throws a {@link RuntimeException} or {@link Error}, the remaining
+     * data sources are still closed, and then the first one thrown is rethrown with any later ones
+     * added as suppressed.
+     */
     @Override
     public void close() {
       DATA_SRC_MANAGER.close();
