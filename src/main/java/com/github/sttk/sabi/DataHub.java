@@ -51,6 +51,9 @@ public class DataHub implements DataAcc, AutoCloseable {
    * Retrieves a data connection associated with the specified data source name and casts it to the
    * requested connection class type.
    *
+   * <p>This method is not thread-safe. Get all the connections you need before starting other
+   * threads in a logic.
+   *
    * @param <C> the expected type of {@link DataConn}
    * @param name the registered logical name of the data source
    * @param cls the {@link Class} representing the target connection type {@code C}
