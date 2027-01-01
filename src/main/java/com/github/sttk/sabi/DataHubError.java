@@ -65,4 +65,10 @@ public sealed interface DataHubError {
    * <p>Applications that register no global data sources do not need to call either method.
    */
   record GlobalSetupNotCalled() implements DataHubError {}
+
+  /**
+   * Indicates that the global data sources were already fixed by an earlier {@link Globals#setup}
+   * or {@link Globals#setupWithOrder} call, or by creating a {@link DataHub}.
+   */
+  record AlreadySetupGlobalDataSrcs() implements DataHubError {}
 }

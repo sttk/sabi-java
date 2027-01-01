@@ -51,8 +51,11 @@ public final class Globals {
    * <p>If setup fails, any already initialized data sources are closed and an {@link Err} with
    * {@link DataHubError.FailToSetupGlobalDataSrcs} is thrown. Global setup cannot be retried after
    * a failure, and the global data sources are unavailable, so the application is expected to
-   * terminate. Calling this method again after a failure does not throw and does not set anything
-   * up.
+   * terminate.
+   *
+   * <p>Once setup completes, the global data sources are never modified, so they can be read by
+   * multiple threads. Start any thread that creates a {@link DataHub} after this method returns.
+   * This method itself is not thread-safe.
    *
    * <p>Once setup completes, the global data sources are never modified, so they can be read by
    * multiple threads. Start any thread that creates a {@link DataHub} after this method returns.
@@ -63,15 +66,17 @@ public final class Globals {
    * executions have finished. Data sources are closed in the reverse order of their setup.
    *
    * @return an {@link AutoCloseable} that closes all global data sources when closed
-   * @throws Err if setting up any global data source fails
+   * @throws Err if the global data sources are already fixed, or if setting up any global data
+   *     source fails
    */
   public static AutoShutdown setup() throws Err {
-    if (DATA_SRCS_FIXED.compareAndSet(false, true)) {
-      var errors = DATA_SRC_MANAGER.setup();
-      if (!errors.isEmpty()) {
-        DATA_SRC_MANAGER.close();
-        throw new Err(new DataHubError.FailToSetupGlobalDataSrcs(errors));
-      }
+    if (!DATA_SRCS_FIXED.compareAndSet(false, true)) {
+      throw new Err(new DataHubError.AlreadySetupGlobalDataSrcs());
+    }
+    var errors = DATA_SRC_MANAGER.setup();
+    if (!errors.isEmpty()) {
+      DATA_SRC_MANAGER.close();
+      throw new Err(new DataHubError.FailToSetupGlobalDataSrcs(errors));
     }
     return new AutoShutdown();
   }
@@ -91,16 +96,19 @@ public final class Globals {
    * @param names the ordered logical names of global data sources to initialize first; neither the
    *     array nor its elements may be {@code null}
    * @return an {@link AutoCloseable} that closes all global data sources when closed
-   * @throws Err if setting up any global data source fails
+   * @throws Err if the global data sources are already fixed, or if setting up any global data
+   *     source fails
    * @throws NullPointerException if {@code names} or any of its elements is {@code null}
    */
   public static AutoShutdown setupWithOrder(String... names) throws Err {
-    if (DATA_SRCS_FIXED.compareAndSet(false, true)) {
-      var errors = DATA_SRC_MANAGER.setupWithOrder(List.of(names));
-      if (!errors.isEmpty()) {
-        DATA_SRC_MANAGER.close();
-        throw new Err(new DataHubError.FailToSetupGlobalDataSrcs(errors));
-      }
+    var nameList = List.of(names);
+    if (!DATA_SRCS_FIXED.compareAndSet(false, true)) {
+      throw new Err(new DataHubError.AlreadySetupGlobalDataSrcs());
+    }
+    var errors = DATA_SRC_MANAGER.setupWithOrder(nameList);
+    if (!errors.isEmpty()) {
+      DATA_SRC_MANAGER.close();
+      throw new Err(new DataHubError.FailToSetupGlobalDataSrcs(errors));
     }
     return new AutoShutdown();
   }
