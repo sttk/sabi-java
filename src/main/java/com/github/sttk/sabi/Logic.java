@@ -12,6 +12,14 @@ import com.github.sttk.errs.Err;
  * <p>Instances of this interface are passed to {@link DataAcc#run(Logic)}, {@link
  * LogicRunner#run(Logic)}, {@link LogicRunner#txn(Logic)}, {@link LogicRun}, or {@link LogicTxn}.
  *
+ * <p>Because of type erasure, the type argument {@code D} cannot be checked before execution. If
+ * the {@link DataHub} does not implement {@code D}, a {@link ClassCastException} is thrown when the
+ * logic is invoked, and it is handled like any other unchecked exception thrown by the logic. It is
+ * not converted into an {@link Err}. Unless an enclosing logic catches it during a {@link
+ * LogicRunner}, {@link LogicRun}, or {@link LogicTxn} execution, the {@link DataHub} is terminated
+ * abnormally and can no longer be used. In a transaction, uncommitted connections are rolled back
+ * first.
+ *
  * @param <D> the type of data access interface passed to the logic execution method
  */
 @FunctionalInterface
