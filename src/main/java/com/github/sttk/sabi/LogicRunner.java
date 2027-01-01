@@ -6,6 +6,7 @@ package com.github.sttk.sabi;
 
 import com.github.sttk.errs.Err;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Manages local {@link DataSrc} registrations and executes {@link Logic} units against a {@link
@@ -14,8 +15,16 @@ import java.util.List;
 public final class LogicRunner implements AutoCloseable {
   final DataHub hub;
 
-  LogicRunner(DataHub hub) {
-    this.hub = hub;
+  /**
+   * Constructs a new {@code LogicRunner} that executes logic against the specified {@link DataHub}.
+   *
+   * <p>The runner takes over the {@code hub}: closing the runner also closes the {@code hub}.
+   *
+   * @param hub the {@link DataHub} passed to logic executions; must not be {@code null}
+   * @throws NullPointerException if {@code hub} is {@code null}
+   */
+  public LogicRunner(DataHub hub) {
+    this.hub = Objects.requireNonNull(hub, "hub");
   }
 
   /** Closes the underlying {@link DataHub} and releases all local data sources and connections. */
