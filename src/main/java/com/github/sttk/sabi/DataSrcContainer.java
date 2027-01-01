@@ -28,7 +28,7 @@ class DataSrcContainer {
       throw new Err(new DataSrcError.FailToCreateDataConn(name, cls.getName()), e);
     }
     if (dc == null) {
-      throw new Err(new DataSrcError.CreateDataConnIsNull(name, cls.getName()));
+      throw new Err(new DataSrcError.CreatedDataConnIsNull(name, cls.getName()));
     }
 
     try {
