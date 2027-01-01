@@ -88,7 +88,7 @@ public class DataSrcContainerTest {
         fail();
       } catch (Err err) {
         switch (err.getReason()) {
-          case DataSrcError.CreateDataConnIsNull r -> {
+          case DataSrcError.CreatedDataConnIsNull r -> {
             assertThat(r.name()).isEqualTo("foo");
             assertThat(r.typeName()).isEqualTo(SyncDataConn.class.getName());
           }

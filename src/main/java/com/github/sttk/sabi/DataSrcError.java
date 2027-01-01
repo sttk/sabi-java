@@ -34,5 +34,5 @@ public sealed interface DataSrcError {
    * @param name the logical name of the data source
    * @param typeName the target data connection class name
    */
-  record CreateDataConnIsNull(String name, String typeName) implements DataSrcError {}
+  record CreatedDataConnIsNull(String name, String typeName) implements DataSrcError {}
 }
